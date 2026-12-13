@@ -9,6 +9,17 @@
 
 #pragma once
 
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+namespace MathInternal
+{
+    inline uint32_t XMComparisonRecord(uint32_t bits, uint32_t mask) noexcept
+    {
+        bits &= mask;
+        return bits == mask ? XM_CRMASK_CR6TRUE : (bits ? 0 : XM_CRMASK_CR6FALSE);
+    }
+} // namespace MathInternal
+#endif
+
 #if defined(_XM_NO_INTRINSICS_)
 #define XMISNAN(x) isnan(x)
 #define XMISINF(x) isinf(x)
@@ -48,6 +59,8 @@ inline XMVECTOR XM_CALLCONV XMVectorZero() noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 vResult = { { { 0.0f, 0.0f, 0.0f, 0.0f } } };
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorReplicate(0.f);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vdupq_n_f32(0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -62,6 +75,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSet(float x, float y, float z, float w) noex
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 vResult = { { { x, y, z, w } } };
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_make(x, y, z, w);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t V0 = vcreate_f32(static_cast<uint64_t>(*reinterpret_cast<const uint32_t*>(&x))
                                  | (static_cast<uint64_t>(*reinterpret_cast<const uint32_t*>(&y)) << 32));
@@ -80,6 +95,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetInt(uint32_t x, uint32_t y, uint32_t z, u
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 vResult = { { { x, y, z, w } } };
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_make(x, y, z, w);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t V0 = vcreate_u32(static_cast<uint64_t>(x) | (static_cast<uint64_t>(y) << 32));
     uint32x2_t V1 = vcreate_u32(static_cast<uint64_t>(z) | (static_cast<uint64_t>(w) << 32));
@@ -98,6 +115,8 @@ inline XMVECTOR XM_CALLCONV XMVectorReplicate(float Value) noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = Value;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_splat(Value);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vdupq_n_f32(Value);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -114,6 +133,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorReplicatePtr(const fl
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = Value;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_splat(pValue);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vld1q_dup_f32(pValue);
 #elif defined(_XM_AVX_INTRINSICS_)
@@ -131,6 +152,8 @@ inline XMVECTOR XM_CALLCONV XMVectorReplicateInt(uint32_t Value) noexcept
     XMVECTORU32 vResult;
     vResult.u[0] = vResult.u[1] = vResult.u[2] = vResult.u[3] = Value;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_splat(Value);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vdupq_n_u32(Value));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -148,6 +171,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorReplicateIntPtr(const
     XMVECTORU32 vResult;
     vResult.u[0] = vResult.u[1] = vResult.u[2] = vResult.u[3] = Value;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_splat(pValue);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vld1q_dup_u32(pValue));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -162,6 +187,8 @@ inline XMVECTOR XM_CALLCONV XMVectorTrueInt() noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 vResult = { { { 0xFFFFFFFFU, 0xFFFFFFFFU, 0xFFFFFFFFU, 0xFFFFFFFFU } } };
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_splat(-1);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_s32(vdupq_n_s32(-1));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -177,6 +204,8 @@ inline XMVECTOR XM_CALLCONV XMVectorFalseInt() noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 vResult = { { { 0.0f, 0.0f, 0.0f, 0.0f } } };
     return vResult;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorZero();
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vdupq_n_u32(0));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -192,6 +221,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatX(FXMVECTOR V) noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = V.vector4_f32[0];
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSwizzle<0, 0, 0, 0>(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vdupq_lane_f32(vget_low_f32(V), 0);
 #elif defined(_XM_AVX2_INTRINSICS_) && defined(_XM_FAVOR_INTEL_)
@@ -209,6 +240,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatY(FXMVECTOR V) noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = V.vector4_f32[1];
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSwizzle<1, 1, 1, 1>(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vdupq_lane_f32(vget_low_f32(V), 1);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -224,6 +257,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatZ(FXMVECTOR V) noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = V.vector4_f32[2];
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSwizzle<2, 2, 2, 2>(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vdupq_lane_f32(vget_high_f32(V), 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -239,6 +274,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatW(FXMVECTOR V) noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = V.vector4_f32[3];
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSwizzle<3, 3, 3, 3>(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vdupq_lane_f32(vget_high_f32(V), 1);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -254,6 +291,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatOne() noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = 1.0f;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorReplicate(1.f);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vdupq_n_f32(1.0f);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -269,6 +308,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatInfinity() noexcept
     XMVECTORU32 vResult;
     vResult.u[0] = vResult.u[1] = vResult.u[2] = vResult.u[3] = 0x7F800000;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorReplicateInt(0x7F800000U);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vdupq_n_u32(0x7F800000));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -284,6 +325,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatQNaN() noexcept
     XMVECTORU32 vResult;
     vResult.u[0] = vResult.u[1] = vResult.u[2] = vResult.u[3] = 0x7FC00000;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorReplicateInt(0x7FC00000U);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vdupq_n_u32(0x7FC00000));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -299,6 +342,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatEpsilon() noexcept
     XMVECTORU32 vResult;
     vResult.u[0] = vResult.u[1] = vResult.u[2] = vResult.u[3] = 0x34000000;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorReplicateInt(0x34000000U);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vdupq_n_u32(0x34000000));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -314,6 +359,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSplatSignMask() noexcept
     XMVECTORU32 vResult;
     vResult.u[0] = vResult.u[1] = vResult.u[2] = vResult.u[3] = 0x80000000U;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorReplicateInt(0x80000000U);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vdupq_n_u32(0x80000000U));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -331,6 +378,10 @@ inline float XM_CALLCONV XMVectorGetByIndex(FXMVECTOR V, size_t i) noexcept
     _Analysis_assume_(i < 4);
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_f32[i];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 value;
+    value.v = V;
+    return value.f[i];
 #else
     XMVECTORF32 U;
     U.v = V;
@@ -344,6 +395,8 @@ inline float XM_CALLCONV XMVectorGetX(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_f32[0];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_extract_lane(V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_f32(V, 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -356,6 +409,8 @@ inline float XM_CALLCONV XMVectorGetY(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_f32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_extract_lane(V, 1);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_f32(V, 1);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -369,6 +424,8 @@ inline float XM_CALLCONV XMVectorGetZ(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_f32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_extract_lane(V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_f32(V, 2);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -382,6 +439,8 @@ inline float XM_CALLCONV XMVectorGetW(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_f32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_extract_lane(V, 3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_f32(V, 3);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -400,6 +459,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetByIndexPtr(float* f, F
     _Analysis_assume_(i < 4);
 #if defined(_XM_NO_INTRINSICS_)
     *f = V.vector4_f32[i];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    *f = XMVectorGetByIndex(V, i);
 #else
     XMVECTORF32 U;
     U.v = V;
@@ -415,6 +476,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetXPtr(float* x, FXMVECT
     assert(x != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *x = V.vector4_f32[0];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(x, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_f32(x, V, 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -428,6 +491,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetYPtr(float* y, FXMVECT
     assert(y != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *y = V.vector4_f32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(y, V, 1);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_f32(y, V, 1);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -444,6 +509,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetZPtr(float* z, FXMVECT
     assert(z != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *z = V.vector4_f32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(z, V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_f32(z, V, 2);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -460,6 +527,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetWPtr(float* w, FXMVECT
     assert(w != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *w = V.vector4_f32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(w, V, 3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_f32(w, V, 3);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -480,6 +549,10 @@ inline uint32_t XM_CALLCONV XMVectorGetIntByIndex(FXMVECTOR V, size_t i) noexcep
     _Analysis_assume_(i < 4);
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_u32[i];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORU32 value;
+    value.v = V;
+    return value.u[i];
 #else
     XMVECTORU32 U;
     U.v = V;
@@ -494,6 +567,8 @@ inline uint32_t XM_CALLCONV XMVectorGetIntX(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_u32[0];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_extract_lane(V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_u32(vreinterpretq_u32_f32(V), 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -506,6 +581,8 @@ inline uint32_t XM_CALLCONV XMVectorGetIntY(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_u32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_extract_lane(V, 1);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_u32(vreinterpretq_u32_f32(V), 1);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -522,6 +599,8 @@ inline uint32_t XM_CALLCONV XMVectorGetIntZ(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_u32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_extract_lane(V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_u32(vreinterpretq_u32_f32(V), 2);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -538,6 +617,8 @@ inline uint32_t XM_CALLCONV XMVectorGetIntW(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return V.vector4_u32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_extract_lane(V, 3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vgetq_lane_u32(vreinterpretq_u32_f32(V), 3);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -559,6 +640,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetIntByIndexPtr(uint32_t
     _Analysis_assume_(i < 4);
 #if defined(_XM_NO_INTRINSICS_)
     *x = V.vector4_u32[i];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    *x = XMVectorGetIntByIndex(V, i);
 #else
     XMVECTORU32 U;
     U.v = V;
@@ -574,6 +657,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetIntXPtr(uint32_t* x, F
     assert(x != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *x = V.vector4_u32[0];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(x, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_u32(x, *reinterpret_cast<const uint32x4_t*>(&V), 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -587,6 +672,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetIntYPtr(uint32_t* y, F
     assert(y != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *y = V.vector4_u32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(y, V, 1);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_u32(y, *reinterpret_cast<const uint32x4_t*>(&V), 1);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -604,6 +691,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetIntZPtr(uint32_t* z, F
     assert(z != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *z = V.vector4_u32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(z, V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_u32(z, *reinterpret_cast<const uint32x4_t*>(&V), 2);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -621,6 +710,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorGetIntWPtr(uint32_t* w, F
     assert(w != nullptr);
 #if defined(_XM_NO_INTRINSICS_)
     *w = V.vector4_u32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(w, V, 3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_u32(w, *reinterpret_cast<const uint32x4_t*>(&V), 3);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -653,6 +744,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetX(FXMVECTOR V, float x) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { x, V.vector4_f32[1], V.vector4_f32[2], V.vector4_f32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_replace_lane(V, 0, x);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vsetq_lane_f32(x, V, 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -668,6 +761,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetY(FXMVECTOR V, float y) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { V.vector4_f32[0], y, V.vector4_f32[2], V.vector4_f32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_replace_lane(V, 1, y);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vsetq_lane_f32(y, V, 1);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -692,6 +787,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetZ(FXMVECTOR V, float z) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { V.vector4_f32[0], V.vector4_f32[1], z, V.vector4_f32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_replace_lane(V, 2, z);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vsetq_lane_f32(z, V, 2);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -717,6 +814,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetW(FXMVECTOR V, float w) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { V.vector4_f32[0], V.vector4_f32[1], V.vector4_f32[2], w } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_replace_lane(V, 3, w);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vsetq_lane_f32(w, V, 3);
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -759,6 +858,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetXPtr(FXMVECTOR V, 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { *x, V.vector4_f32[1], V.vector4_f32[2], V.vector4_f32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(x, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vld1q_lane_f32(x, V, 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -775,6 +876,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetYPtr(FXMVECTOR V, 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { V.vector4_f32[0], *y, V.vector4_f32[2], V.vector4_f32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(y, V, 1);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vld1q_lane_f32(y, V, 1);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -797,6 +900,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetZPtr(FXMVECTOR V, 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { V.vector4_f32[0], V.vector4_f32[1], *z, V.vector4_f32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(z, V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vld1q_lane_f32(z, V, 2);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -819,6 +924,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetWPtr(FXMVECTOR V, 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 U = { { { V.vector4_f32[0], V.vector4_f32[1], V.vector4_f32[2], *w } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(w, V, 3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vld1q_lane_f32(w, V, 3);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -855,6 +962,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetIntX(FXMVECTOR V, uint32_t x) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { x, V.vector4_u32[1], V.vector4_u32[2], V.vector4_u32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_replace_lane(V, 0, x);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vsetq_lane_u32(x, vreinterpretq_u32_f32(V), 0));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -870,6 +979,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetIntY(FXMVECTOR V, uint32_t y) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { V.vector4_u32[0], y, V.vector4_u32[2], V.vector4_u32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_replace_lane(V, 1, y);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vsetq_lane_u32(y, vreinterpretq_u32_f32(V), 1));
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -895,6 +1006,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetIntZ(FXMVECTOR V, uint32_t z) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { V.vector4_u32[0], V.vector4_u32[1], z, V.vector4_u32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_replace_lane(V, 2, z);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vsetq_lane_u32(z, vreinterpretq_u32_f32(V), 2));
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -920,6 +1033,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSetIntW(FXMVECTOR V, uint32_t w) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { V.vector4_u32[0], V.vector4_u32[1], V.vector4_u32[2], w } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_u32x4_replace_lane(V, 3, w);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vsetq_lane_u32(w, vreinterpretq_u32_f32(V), 3));
 #elif defined(_XM_SSE4_INTRINSICS_)
@@ -962,6 +1077,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetIntXPtr(FXMVECTOR 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { *x, V.vector4_u32[1], V.vector4_u32[2], V.vector4_u32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(x, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vld1q_lane_u32(x, *reinterpret_cast<const uint32x4_t*>(&V), 0));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -978,6 +1095,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetIntYPtr(FXMVECTOR 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { V.vector4_u32[0], *y, V.vector4_u32[2], V.vector4_u32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(y, V, 1);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vld1q_lane_u32(y, *reinterpret_cast<const uint32x4_t*>(&V), 1));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1000,6 +1119,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetIntZPtr(FXMVECTOR 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { V.vector4_u32[0], V.vector4_u32[1], *z, V.vector4_u32[3] } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(z, V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vld1q_lane_u32(z, *reinterpret_cast<const uint32x4_t*>(&V), 2));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1022,6 +1143,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorSetIntWPtr(FXMVECTOR 
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORU32 U = { { { V.vector4_u32[0], V.vector4_u32[1], V.vector4_u32[2], *w } } };
     return U.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(w, V, 3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vld1q_lane_u32(w, *reinterpret_cast<const uint32x4_t*>(&V), 3));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1048,6 +1171,11 @@ inline XMVECTOR XM_CALLCONV XMVectorSwizzle(FXMVECTOR V, uint32_t E0, uint32_t E
     XMVECTORF32 Result = { { { V.vector4_f32[E0], V.vector4_f32[E1], V.vector4_f32[E2], V.vector4_f32[E3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    // Expand each lane number to its four consecutive byte indices.
+    const v128_t lanes   = wasm_u32x4_make(E0, E1, E2, E3);
+    const v128_t offsets = wasm_i32x4_mul(lanes, wasm_i32x4_splat(0x04040404));
+    return wasm_i8x16_swizzle(V, wasm_i32x4_add(offsets, wasm_i32x4_splat(0x03020100)));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const uint32_t ControlElement[4] = {
         0x03020100, // XM_SWIZZLE_X
@@ -1098,7 +1226,13 @@ XMVectorPermute(FXMVECTOR V1, FXMVECTOR V2, uint32_t PermuteX, uint32_t PermuteY
     assert(PermuteX <= 7 && PermuteY <= 7 && PermuteZ <= 7 && PermuteW <= 7);
     _Analysis_assume_(PermuteX <= 7 && PermuteY <= 7 && PermuteZ <= 7 && PermuteW <= 7);
 
-#if defined(_XM_ARM_NEON_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+    // Out-of-range swizzle indices yield zero in each input.
+    const v128_t lanes   = wasm_u32x4_make(PermuteX, PermuteY, PermuteZ, PermuteW);
+    const v128_t offsets = wasm_i32x4_mul(lanes, wasm_i32x4_splat(0x04040404));
+    const v128_t indices = wasm_i32x4_add(offsets, wasm_i32x4_splat(0x03020100));
+    return wasm_v128_or(wasm_i8x16_swizzle(V1, indices), wasm_i8x16_swizzle(V2, wasm_i8x16_sub(indices, wasm_i8x16_splat(16))));
+#elif defined(_XM_ARM_NEON_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
     static const uint32_t ControlElement[8] = {
         0x03020100, // XM_PERMUTE_0X
         0x07060504, // XM_PERMUTE_0Y
@@ -1193,7 +1327,9 @@ inline XMVECTOR XM_CALLCONV XMVectorSelectControl(uint32_t VectorIndex0,
     uint32_t                                               VectorIndex2,
     uint32_t                                               VectorIndex3) noexcept
 {
-#if defined(_XM_SSE_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_neg(wasm_u32x4_make(VectorIndex0, VectorIndex1, VectorIndex2, VectorIndex3));
+#elif defined(_XM_SSE_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
     // x=Index0,y=Index1,z=Index2,w=Index3
     __m128i vTemp = _mm_set_epi32(static_cast<int>(VectorIndex3),
         static_cast<int>(VectorIndex2),
@@ -1245,6 +1381,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSelect(FXMVECTOR V1, FXMVECTOR V2, FXMVECTOR
     } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_bitselect(V2, V1, Control);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vbslq_f32(vreinterpretq_u32_f32(Control), V2, V1);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1268,6 +1406,8 @@ inline XMVECTOR XM_CALLCONV XMVectorMergeXY(FXMVECTOR V1, FXMVECTOR V2) noexcept
     } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorPermute<0, 4, 1, 5>(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vzipq_f32(V1, V2).val[0];
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1284,6 +1424,8 @@ inline XMVECTOR XM_CALLCONV XMVectorMergeZW(FXMVECTOR V1, FXMVECTOR V2) noexcept
     XMVECTORU32 Result = { { { V1.vector4_u32[2], V2.vector4_u32[2], V1.vector4_u32[3], V2.vector4_u32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorPermute<2, 6, 3, 7>(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vzipq_f32(V1, V2).val[1];
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1350,6 +1492,8 @@ inline XMVECTOR XM_CALLCONV XMVectorEqual(FXMVECTOR V1, FXMVECTOR V2) noexcept
     } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_eq(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vceqq_f32(V1, V2));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1383,6 +1527,10 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorEqualR(uint32_t* pCR,
     XMVECTORU32 Control = { { { ux, uy, uz, uw } } };
     return Control;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR Control = XMVectorEqual(V1, V2);
+    *pCR                   = MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(Control), 0xF);
+    return Control;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vreinterpret_u8_u32(vget_low_u32(vResult)), vreinterpret_u8_u32(vget_high_u32(vResult)));
@@ -1437,6 +1585,8 @@ inline XMVECTOR XM_CALLCONV XMVectorEqualInt(FXMVECTOR V1, FXMVECTOR V2) noexcep
     } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_eq(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vceqq_s32(vreinterpretq_s32_f32(V1), vreinterpretq_s32_f32(V2)));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1467,6 +1617,10 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorEqualIntR(uint32_t* p
     }
     return Control;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR Control = XMVectorEqualInt(V1, V2);
+    *pCR                   = MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(Control), 0xF);
+    return Control;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -1526,6 +1680,8 @@ inline XMVECTOR XM_CALLCONV XMVectorNearEqual(FXMVECTOR V1, FXMVECTOR V2, FXMVEC
     } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorLessOrEqual(XMVectorAbs(XMVectorSubtract(V1, V2)), Epsilon);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t vDelta = vsubq_f32(V1, V2);
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -1559,6 +1715,8 @@ inline XMVECTOR XM_CALLCONV XMVectorNotEqual(FXMVECTOR V1, FXMVECTOR V2) noexcep
     } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_ne(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vmvnq_u32(vceqq_f32(V1, V2)));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1578,6 +1736,8 @@ inline XMVECTOR XM_CALLCONV XMVectorNotEqualInt(FXMVECTOR V1, FXMVECTOR V2) noex
         (V1.vector4_u32[3] != V2.vector4_u32[3]) ? 0xFFFFFFFFU : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_ne(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vmvnq_u32(vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2))));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1598,6 +1758,8 @@ inline XMVECTOR XM_CALLCONV XMVectorGreater(FXMVECTOR V1, FXMVECTOR V2) noexcept
         (V1.vector4_f32[3] > V2.vector4_f32[3]) ? 0xFFFFFFFF : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_gt(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vcgtq_f32(V1, V2));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1632,6 +1794,10 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorGreaterR(uint32_t* pC
     XMVECTORU32 Control = { { { ux, uy, uz, uw } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR Control = XMVectorGreater(V1, V2);
+    *pCR                   = MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(Control), 0xF);
+    return Control;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgtq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -1680,6 +1846,8 @@ inline XMVECTOR XM_CALLCONV XMVectorGreaterOrEqual(FXMVECTOR V1, FXMVECTOR V2) n
         (V1.vector4_f32[3] >= V2.vector4_f32[3]) ? 0xFFFFFFFF : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_ge(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vcgeq_f32(V1, V2));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1714,6 +1882,10 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorGreaterOrEqualR(uint3
     XMVECTORU32 Control = { { { ux, uy, uz, uw } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR Control = XMVectorGreaterOrEqual(V1, V2);
+    *pCR                   = MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(Control), 0xF);
+    return Control;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgeq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -1762,6 +1934,8 @@ inline XMVECTOR XM_CALLCONV XMVectorLess(FXMVECTOR V1, FXMVECTOR V2) noexcept
         (V1.vector4_f32[3] < V2.vector4_f32[3]) ? 0xFFFFFFFF : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_lt(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vcltq_f32(V1, V2));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1781,6 +1955,8 @@ inline XMVECTOR XM_CALLCONV XMVectorLessOrEqual(FXMVECTOR V1, FXMVECTOR V2) noex
         (V1.vector4_f32[3] <= V2.vector4_f32[3]) ? 0xFFFFFFFF : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_le(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vcleq_f32(V1, V2));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1800,6 +1976,8 @@ inline XMVECTOR XM_CALLCONV XMVectorInBounds(FXMVECTOR V, FXMVECTOR Bounds) noex
         (V.vector4_f32[3] <= Bounds.vector4_f32[3] && V.vector4_f32[3] >= -Bounds.vector4_f32[3]) ? 0xFFFFFFFF : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorLessOrEqual(XMVectorAbs(V), Bounds);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Test if less than or equal
     uint32x4_t vTemp1 = vcleq_f32(V, Bounds);
@@ -1846,6 +2024,10 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMVectorInBoundsR(uint32_t* p
     XMVECTORU32 Control = { { { ux, uy, uz, uw } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR Control = XMVectorInBounds(V, Bounds);
+    *pCR                   = wasm_i32x4_all_true(Control) ? XM_CRMASK_CR6BOUNDS : 0;
+    return Control;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Test if less than or equal
     uint32x4_t vTemp1 = vcleq_f32(V, Bounds);
@@ -1904,6 +2086,8 @@ inline XMVECTOR XM_CALLCONV XMVectorIsNaN(FXMVECTOR V) noexcept
         XMISNAN(V.vector4_f32[3]) ? 0xFFFFFFFFU : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_gt(wasm_f32x4_abs(V), wasm_i32x4_splat(0x7F800000));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(__clang__) && __FINITE_MATH_ONLY__
     XMVECTORU32 vResult = { { { isnan(vgetq_lane_f32(V, 0)) ? 0xFFFFFFFFU : 0,
@@ -1949,6 +2133,8 @@ inline XMVECTOR XM_CALLCONV XMVectorIsInfinite(FXMVECTOR V) noexcept
         XMISINF(V.vector4_f32[3]) ? 0xFFFFFFFFU : 0 } } };
     return Control.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorEqualInt(XMVectorAbs(V), XMVectorSplatInfinity());
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Mask off the sign bit
     uint32x4_t vTemp = vandq_u32(vreinterpretq_u32_f32(V), g_XMAbsMask);
@@ -1982,6 +2168,8 @@ inline XMVECTOR XM_CALLCONV XMVectorMin(FXMVECTOR V1, FXMVECTOR V2) noexcept
         (V1.vector4_f32[3] < V2.vector4_f32[3]) ? V1.vector4_f32[3] : V2.vector4_f32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_min(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vminq_f32(V1, V2);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2001,6 +2189,8 @@ inline XMVECTOR XM_CALLCONV XMVectorMax(FXMVECTOR V1, FXMVECTOR V2) noexcept
         (V1.vector4_f32[3] > V2.vector4_f32[3]) ? V1.vector4_f32[3] : V2.vector4_f32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_max(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vmaxq_f32(V1, V2);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2048,6 +2238,8 @@ inline XMVECTOR XM_CALLCONV XMVectorRound(FXMVECTOR V) noexcept
         MathInternal::round_to_nearest(V.vector4_f32[3]) } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_nearest(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     return vrndnq_f32(V);
@@ -2108,6 +2300,8 @@ inline XMVECTOR XM_CALLCONV XMVectorTruncate(FXMVECTOR V) noexcept
     }
     return Result;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_trunc(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     return vrndq_f32(V);
@@ -2150,6 +2344,8 @@ inline XMVECTOR XM_CALLCONV XMVectorFloor(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { floorf(V.vector4_f32[0]), floorf(V.vector4_f32[1]), floorf(V.vector4_f32[2]), floorf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_floor(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     return vrndmq_f32(V);
@@ -2196,6 +2392,8 @@ inline XMVECTOR XM_CALLCONV XMVectorCeiling(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { ceilf(V.vector4_f32[0]), ceilf(V.vector4_f32[1]), ceilf(V.vector4_f32[2]), ceilf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_ceil(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     return vrndpq_f32(V);
@@ -2241,7 +2439,7 @@ inline XMVECTOR XM_CALLCONV XMVectorClamp(FXMVECTOR V, FXMVECTOR Min, FXMVECTOR 
 {
     assert(XMVector4LessOrEqual(Min, Max));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVectorMax(Min, V);
@@ -2264,7 +2462,7 @@ inline XMVECTOR XM_CALLCONV XMVectorClamp(FXMVECTOR V, FXMVECTOR Min, FXMVECTOR 
 
 inline XMVECTOR XM_CALLCONV XMVectorSaturate(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     const XMVECTOR Zero = XMVectorZero();
 
@@ -2297,6 +2495,8 @@ inline XMVECTOR XM_CALLCONV XMVectorAndInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
         V1.vector4_u32[3] & V2.vector4_u32[3] } } };
     return Result;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_and(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vandq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2)));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2316,6 +2516,8 @@ inline XMVECTOR XM_CALLCONV XMVectorAndCInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
         V1.vector4_u32[3] & ~V2.vector4_u32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_andnot(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vbicq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2)));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2336,6 +2538,8 @@ inline XMVECTOR XM_CALLCONV XMVectorOrInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
         V1.vector4_u32[3] | V2.vector4_u32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_or(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vorrq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2)));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2356,6 +2560,8 @@ inline XMVECTOR XM_CALLCONV XMVectorNorInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
         ~(V1.vector4_u32[3] | V2.vector4_u32[3]) } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_not(wasm_v128_or(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t Result = vorrq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     return vreinterpretq_f32_u32(vbicq_u32(g_XMNegOneMask, Result));
@@ -2379,6 +2585,8 @@ inline XMVECTOR XM_CALLCONV XMVectorXorInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
         V1.vector4_u32[3] ^ V2.vector4_u32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_xor(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2)));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2400,6 +2608,8 @@ inline XMVECTOR XM_CALLCONV XMVectorNegate(FXMVECTOR V) noexcept
     XMVECTORF32 Result = { { { -V.vector4_f32[0], -V.vector4_f32[1], -V.vector4_f32[2], -V.vector4_f32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_neg(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vnegq_f32(V);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2423,6 +2633,8 @@ inline XMVECTOR XM_CALLCONV XMVectorAdd(FXMVECTOR V1, FXMVECTOR V2) noexcept
         V1.vector4_f32[3] + V2.vector4_f32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_add(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vaddq_f32(V1, V2);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2440,6 +2652,9 @@ inline XMVECTOR XM_CALLCONV XMVectorSum(FXMVECTOR V) noexcept
     Result.f[0] = Result.f[1] = Result.f[2] = Result.f[3] = V.vector4_f32[0] + V.vector4_f32[1] + V.vector4_f32[2] + V.vector4_f32[3];
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR pairs = XMVectorAdd(V, XMVectorSwizzle<1, 0, 3, 2>(V));
+    return XMVectorAdd(pairs, XMVectorSwizzle<2, 3, 0, 1>(pairs));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     float32x4_t vTemp = vpaddq_f32(V, V);
@@ -2466,7 +2681,7 @@ inline XMVECTOR XM_CALLCONV XMVectorSum(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorAddAngles(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     const XMVECTOR Zero = XMVectorZero();
 
@@ -2529,6 +2744,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSubtract(FXMVECTOR V1, FXMVECTOR V2) noexcep
         V1.vector4_f32[3] - V2.vector4_f32[3] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_sub(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vsubq_f32(V1, V2);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2540,7 +2757,7 @@ inline XMVECTOR XM_CALLCONV XMVectorSubtract(FXMVECTOR V1, FXMVECTOR V2) noexcep
 
 inline XMVECTOR XM_CALLCONV XMVectorSubtractAngles(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     const XMVECTOR Zero = XMVectorZero();
 
@@ -2601,6 +2818,8 @@ inline XMVECTOR XM_CALLCONV XMVectorMultiply(FXMVECTOR V1, FXMVECTOR V2) noexcep
         V1.vector4_f32[2] * V2.vector4_f32[2],
         V1.vector4_f32[3] * V2.vector4_f32[3] } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_mul(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vmulq_f32(V1, V2);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2618,6 +2837,8 @@ inline XMVECTOR XM_CALLCONV XMVectorMultiplyAdd(FXMVECTOR V1, FXMVECTOR V2, FXMV
         V1.vector4_f32[2] * V2.vector4_f32[2] + V3.vector4_f32[2],
         V1.vector4_f32[3] * V2.vector4_f32[3] + V3.vector4_f32[3] } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorAdd(XMVectorMultiply(V1, V2), V3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     return vfmaq_f32(V3, V1, V2);
@@ -2639,6 +2860,8 @@ inline XMVECTOR XM_CALLCONV XMVectorDivide(FXMVECTOR V1, FXMVECTOR V2) noexcept
         V1.vector4_f32[2] / V2.vector4_f32[2],
         V1.vector4_f32[3] / V2.vector4_f32[3] } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_div(V1, V2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     return vdivq_f32(V1, V2);
@@ -2666,6 +2889,8 @@ inline XMVECTOR XM_CALLCONV XMVectorNegativeMultiplySubtract(FXMVECTOR V1, FXMVE
         V3.vector4_f32[2] - (V1.vector4_f32[2] * V2.vector4_f32[2]),
         V3.vector4_f32[3] - (V1.vector4_f32[3] * V2.vector4_f32[3]) } } };
     return Result;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSubtract(V3, XMVectorMultiply(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     return vfmsq_f32(V3, V1, V2);
@@ -2687,6 +2912,8 @@ inline XMVECTOR XM_CALLCONV XMVectorScale(FXMVECTOR V, float ScaleFactor) noexce
         V.vector4_f32[2] * ScaleFactor,
         V.vector4_f32[3] * ScaleFactor } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorMultiply(V, XMVectorReplicate(ScaleFactor));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vmulq_n_f32(V, ScaleFactor);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2702,6 +2929,8 @@ inline XMVECTOR XM_CALLCONV XMVectorReciprocalEst(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { 1.f / V.vector4_f32[0], 1.f / V.vector4_f32[1], 1.f / V.vector4_f32[2], 1.f / V.vector4_f32[3] } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorDivide(XMVectorSplatOne(), V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vrecpeq_f32(V);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2716,6 +2945,8 @@ inline XMVECTOR XM_CALLCONV XMVectorReciprocal(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { 1.f / V.vector4_f32[0], 1.f / V.vector4_f32[1], 1.f / V.vector4_f32[2], 1.f / V.vector4_f32[3] } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorDivide(XMVectorSplatOne(), V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __aarch64__
     float32x4_t one = vdupq_n_f32(1.0f);
@@ -2740,6 +2971,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSqrtEst(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { sqrtf(V.vector4_f32[0]), sqrtf(V.vector4_f32[1]), sqrtf(V.vector4_f32[2]), sqrtf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_sqrt(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // 1 iteration of Newton-Raphson refinment of sqrt
     float32x4_t S0 = vrsqrteq_f32(V);
@@ -2764,6 +2997,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSqrt(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { sqrtf(V.vector4_f32[0]), sqrtf(V.vector4_f32[1]), sqrtf(V.vector4_f32[2]), sqrtf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_sqrt(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // 3 iterations of Newton-Raphson refinment of sqrt
     float32x4_t S0 = vrsqrteq_f32(V);
@@ -2796,6 +3031,8 @@ inline XMVECTOR XM_CALLCONV XMVectorReciprocalSqrtEst(FXMVECTOR V) noexcept
         { { 1.f / sqrtf(V.vector4_f32[0]), 1.f / sqrtf(V.vector4_f32[1]), 1.f / sqrtf(V.vector4_f32[2]), 1.f / sqrtf(V.vector4_f32[3]) } }
     };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorDivide(XMVectorSplatOne(), XMVectorSqrt(V));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vrsqrteq_f32(V);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -2812,6 +3049,8 @@ inline XMVECTOR XM_CALLCONV XMVectorReciprocalSqrt(FXMVECTOR V) noexcept
         { { 1.f / sqrtf(V.vector4_f32[0]), 1.f / sqrtf(V.vector4_f32[1]), 1.f / sqrtf(V.vector4_f32[2]), 1.f / sqrtf(V.vector4_f32[3]) } }
     };
     return Result;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorDivide(XMVectorSplatOne(), XMVectorSqrt(V));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // 2 iterations of Newton-Raphson refinement of reciprocal
     float32x4_t S0 = vrsqrteq_f32(V);
@@ -2835,8 +3074,8 @@ inline XMVECTOR XM_CALLCONV XMVectorReciprocalSqrt(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorExp2(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { exp2f(V.vector4_f32[0]), exp2f(V.vector4_f32[1]), exp2f(V.vector4_f32[2]), exp2f(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { exp2f(XMVectorGetX(V)), exp2f(XMVectorGetY(V)), exp2f(XMVectorGetZ(V)), exp2f(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     int32x4_t   itrunc = vcvtq_s32_f32(V);
@@ -2967,10 +3206,10 @@ inline XMVECTOR XM_CALLCONV XMVectorExp2(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorExp10(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTORF32 Result = {
-        { { powf(10.0f, V.vector4_f32[0]), powf(10.0f, V.vector4_f32[1]), powf(10.0f, V.vector4_f32[2]), powf(10.0f, V.vector4_f32[3]) } }
+        { { powf(10.0f, XMVectorGetX(V)), powf(10.0f, XMVectorGetY(V)), powf(10.0f, XMVectorGetZ(V)), powf(10.0f, XMVectorGetW(V)) } }
     };
     return Result.v;
 
@@ -2988,9 +3227,9 @@ inline XMVECTOR XM_CALLCONV XMVectorExp10(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorExpE(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
-    XMVECTORF32 Result = { { { expf(V.vector4_f32[0]), expf(V.vector4_f32[1]), expf(V.vector4_f32[2]), expf(V.vector4_f32[3]) } } };
+    XMVECTORF32 Result = { { { expf(XMVectorGetX(V)), expf(XMVectorGetY(V)), expf(XMVectorGetZ(V)), expf(XMVectorGetW(V)) } } };
     return Result.v;
 
 #elif defined(_XM_SVML_INTRINSICS_)
@@ -3169,8 +3408,8 @@ namespace MathInternal
 
 inline XMVECTOR XM_CALLCONV XMVectorLog2(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { log2f(V.vector4_f32[0]), log2f(V.vector4_f32[1]), log2f(V.vector4_f32[2]), log2f(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { log2f(XMVectorGetX(V)), log2f(XMVectorGetY(V)), log2f(XMVectorGetZ(V)), log2f(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     int32x4_t  rawBiased      = vandq_s32(vreinterpretq_s32_f32(V), g_XMInfinity);
@@ -3322,9 +3561,9 @@ inline XMVECTOR XM_CALLCONV XMVectorLog2(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorLog10(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
-    XMVECTORF32 Result = { { { log10f(V.vector4_f32[0]), log10f(V.vector4_f32[1]), log10f(V.vector4_f32[2]), log10f(V.vector4_f32[3]) } } };
+    XMVECTORF32 Result = { { { log10f(XMVectorGetX(V)), log10f(XMVectorGetY(V)), log10f(XMVectorGetZ(V)), log10f(XMVectorGetW(V)) } } };
     return Result.v;
 
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -3481,9 +3720,9 @@ inline XMVECTOR XM_CALLCONV XMVectorLog10(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorLogE(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
-    XMVECTORF32 Result = { { { logf(V.vector4_f32[0]), logf(V.vector4_f32[1]), logf(V.vector4_f32[2]), logf(V.vector4_f32[3]) } } };
+    XMVECTORF32 Result = { { { logf(XMVectorGetX(V)), logf(XMVectorGetY(V)), logf(XMVectorGetZ(V)), logf(XMVectorGetW(V)) } } };
     return Result.v;
 
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -3647,12 +3886,12 @@ inline XMVECTOR XM_CALLCONV XMVectorLog(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorPow(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
-    XMVECTORF32 Result = { { { powf(V1.vector4_f32[0], V2.vector4_f32[0]),
-        powf(V1.vector4_f32[1], V2.vector4_f32[1]),
-        powf(V1.vector4_f32[2], V2.vector4_f32[2]),
-        powf(V1.vector4_f32[3], V2.vector4_f32[3]) } } };
+    XMVECTORF32 Result = { { { powf(XMVectorGetX(V1), XMVectorGetX(V2)),
+        powf(XMVectorGetY(V1), XMVectorGetY(V2)),
+        powf(XMVectorGetZ(V1), XMVectorGetZ(V2)),
+        powf(XMVectorGetW(V1), XMVectorGetW(V2)) } } };
     return Result.v;
 
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -3681,6 +3920,8 @@ inline XMVECTOR XM_CALLCONV XMVectorAbs(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 vResult = { { { fabsf(V.vector4_f32[0]), fabsf(V.vector4_f32[1]), fabsf(V.vector4_f32[2]), fabsf(V.vector4_f32[3]) } } };
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_f32x4_abs(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vabsq_f32(V);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -3697,7 +3938,7 @@ inline XMVECTOR XM_CALLCONV XMVectorMod(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
     // V1 % V2 = V1 - V2 * truncate(V1 / V2)
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Quotient = XMVectorDivide(V1, V2);
     Quotient          = XMVectorTruncate(Quotient);
@@ -3719,7 +3960,7 @@ inline XMVECTOR XM_CALLCONV XMVectorMod(FXMVECTOR V1, FXMVECTOR V2) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorModAngles(FXMVECTOR Angles) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR V;
     XMVECTOR Result;
@@ -3747,6 +3988,45 @@ inline XMVECTOR XM_CALLCONV XMVectorModAngles(FXMVECTOR Angles) noexcept
 
 //------------------------------------------------------------------------------
 
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+namespace MathInternal
+{
+    // Reduce once for SinCos. Constant arguments let the compiler discard unused polynomials.
+    template<bool ComputeSin, bool ComputeCos>
+    inline void XM_CALLCONV XMSinCos(XMVECTOR* pSin, XMVECTOR* pCos, FXMVECTOR V) noexcept
+    {
+        const XMVECTOR angle     = XMVectorModAngles(V);
+        const XMVECTOR sign      = XMVectorAndInt(angle, g_XMNegativeZero);
+        const XMVECTOR reflected = XMVectorSubtract(XMVectorOrInt(g_XMPi, sign), angle);
+        const XMVECTOR inRange   = XMVectorLessOrEqual(XMVectorAbs(angle), g_XMHalfPi);
+        const XMVECTOR x         = XMVectorSelect(reflected, angle, inRange);
+        const XMVECTOR x2        = XMVectorMultiply(x, x);
+
+        if (ComputeSin)
+        {
+            XMVECTOR p = XMVectorSplatX(g_XMSinCoefficients1);
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatW(g_XMSinCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatZ(g_XMSinCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatY(g_XMSinCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatX(g_XMSinCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, g_XMOne);
+            *pSin      = XMVectorMultiply(p, x);
+        }
+
+        if (ComputeCos)
+        {
+            XMVECTOR p = XMVectorSplatX(g_XMCosCoefficients1);
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatW(g_XMCosCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatZ(g_XMCosCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatY(g_XMCosCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, XMVectorSplatX(g_XMCosCoefficients0));
+            p          = XMVectorMultiplyAdd(p, x2, g_XMOne);
+            *pCos      = XMVectorSelect(XMVectorNegate(p), p, inRange);
+        }
+    }
+} // namespace MathInternal
+#endif
+
 inline XMVECTOR XM_CALLCONV XMVectorSin(FXMVECTOR V) noexcept
 {
     // 11-degree minimax approximation
@@ -3754,6 +4034,10 @@ inline XMVECTOR XM_CALLCONV XMVectorSin(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { sinf(V.vector4_f32[0]), sinf(V.vector4_f32[1]), sinf(V.vector4_f32[2]), sinf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTOR result;
+    MathInternal::XMSinCos<true, false>(&result, nullptr, V);
+    return result;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Force the value within the bounds of pi
     XMVECTOR x = XMVectorModAngles(V);
@@ -3836,6 +4120,10 @@ inline XMVECTOR XM_CALLCONV XMVectorCos(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { cosf(V.vector4_f32[0]), cosf(V.vector4_f32[1]), cosf(V.vector4_f32[2]), cosf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTOR result;
+    MathInternal::XMSinCos<false, true>(nullptr, &result, V);
+    return result;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Map V to x in [-pi,pi].
     XMVECTOR x = XMVectorModAngles(V);
@@ -3929,6 +4217,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorSinCos(XMVECTOR* pSin, XM
 
     *pSin = Sin.v;
     *pCos = Cos.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    MathInternal::XMSinCos<true, true>(pSin, pCos, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Force the value within the bounds of pi
     XMVECTOR x = XMVectorModAngles(V);
@@ -4048,8 +4338,8 @@ inline XMVECTOR XM_CALLCONV XMVectorTan(FXMVECTOR V) noexcept
 {
     // Cody and Waite algorithm to compute tangent.
 
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { tanf(V.vector4_f32[0]), tanf(V.vector4_f32[1]), tanf(V.vector4_f32[2]), tanf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { tanf(XMVectorGetX(V)), tanf(XMVectorGetY(V)), tanf(XMVectorGetZ(V)), tanf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_SVML_INTRINSICS_)
     XMVECTOR Result = _mm_tan_ps(V);
@@ -4136,8 +4426,8 @@ inline XMVECTOR XM_CALLCONV XMVectorTan(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorSinH(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { sinhf(V.vector4_f32[0]), sinhf(V.vector4_f32[1]), sinhf(V.vector4_f32[2]), sinhf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { sinhf(XMVectorGetX(V)), sinhf(XMVectorGetY(V)), sinhf(XMVectorGetZ(V)), sinhf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Scale
@@ -4169,8 +4459,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSinH(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorCosH(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { coshf(V.vector4_f32[0]), coshf(V.vector4_f32[1]), coshf(V.vector4_f32[2]), coshf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { coshf(XMVectorGetX(V)), coshf(XMVectorGetY(V)), coshf(XMVectorGetZ(V)), coshf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Scale
@@ -4200,8 +4490,8 @@ inline XMVECTOR XM_CALLCONV XMVectorCosH(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorTanH(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { tanhf(V.vector4_f32[0]), tanhf(V.vector4_f32[1]), tanhf(V.vector4_f32[2]), tanhf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { tanhf(XMVectorGetX(V)), tanhf(XMVectorGetY(V)), tanhf(XMVectorGetZ(V)), tanhf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Scale
@@ -4233,8 +4523,8 @@ inline XMVECTOR XM_CALLCONV XMVectorASin(FXMVECTOR V) noexcept
 {
     // 7-degree minimax approximation
 
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { asinf(V.vector4_f32[0]), asinf(V.vector4_f32[1]), asinf(V.vector4_f32[2]), asinf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { asinf(XMVectorGetX(V)), asinf(XMVectorGetY(V)), asinf(XMVectorGetZ(V)), asinf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t  nonnegative = vcgeq_f32(V, g_XMZero);
@@ -4328,8 +4618,8 @@ inline XMVECTOR XM_CALLCONV XMVectorACos(FXMVECTOR V) noexcept
 {
     // 7-degree minimax approximation
 
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { acosf(V.vector4_f32[0]), acosf(V.vector4_f32[1]), acosf(V.vector4_f32[2]), acosf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { acosf(XMVectorGetX(V)), acosf(XMVectorGetY(V)), acosf(XMVectorGetZ(V)), acosf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t  nonnegative = vcgeq_f32(V, g_XMZero);
@@ -4421,8 +4711,8 @@ inline XMVECTOR XM_CALLCONV XMVectorATan(FXMVECTOR V) noexcept
 {
     // 17-degree minimax approximation
 
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { atanf(V.vector4_f32[0]), atanf(V.vector4_f32[1]), atanf(V.vector4_f32[2]), atanf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { atanf(XMVectorGetX(V)), atanf(XMVectorGetY(V)), atanf(XMVectorGetZ(V)), atanf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t absV = vabsq_f32(V);
@@ -4531,11 +4821,11 @@ inline XMVECTOR XM_CALLCONV XMVectorATan(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorATan2(FXMVECTOR Y, FXMVECTOR X) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { atan2f(Y.vector4_f32[0], X.vector4_f32[0]),
-        atan2f(Y.vector4_f32[1], X.vector4_f32[1]),
-        atan2f(Y.vector4_f32[2], X.vector4_f32[2]),
-        atan2f(Y.vector4_f32[3], X.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { atan2f(XMVectorGetX(Y), XMVectorGetX(X)),
+        atan2f(XMVectorGetY(Y), XMVectorGetY(X)),
+        atan2f(XMVectorGetZ(Y), XMVectorGetZ(X)),
+        atan2f(XMVectorGetW(Y), XMVectorGetW(X)) } } };
     return Result.v;
 #elif defined(_XM_SVML_INTRINSICS_)
     XMVECTOR Result = _mm_atan2_ps(Y, X);
@@ -4606,6 +4896,8 @@ inline XMVECTOR XM_CALLCONV XMVectorSinEst(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { sinf(V.vector4_f32[0]), sinf(V.vector4_f32[1]), sinf(V.vector4_f32[2]), sinf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSin(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Force the value within the bounds of pi
     XMVECTOR x = XMVectorModAngles(V);
@@ -4673,6 +4965,8 @@ inline XMVECTOR XM_CALLCONV XMVectorCosEst(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { cosf(V.vector4_f32[0]), cosf(V.vector4_f32[1]), cosf(V.vector4_f32[2]), cosf(V.vector4_f32[3]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorCos(V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Map V to x in [-pi,pi].
     XMVECTOR x = XMVectorModAngles(V);
@@ -4751,6 +5045,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorSinCosEst(XMVECTOR* pSin,
 
     *pSin = Sin.v;
     *pCos = Cos.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVectorSinCos(pSin, pCos, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Force the value within the bounds of pi
     XMVECTOR x = XMVectorModAngles(V);
@@ -4836,8 +5132,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMVectorSinCosEst(XMVECTOR* pSin,
 
 inline XMVECTOR XM_CALLCONV XMVectorTanEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { tanf(V.vector4_f32[0]), tanf(V.vector4_f32[1]), tanf(V.vector4_f32[2]), tanf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { tanf(XMVectorGetX(V)), tanf(XMVectorGetY(V)), tanf(XMVectorGetZ(V)), tanf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_SVML_INTRINSICS_)
     XMVECTOR Result = _mm_tan_ps(V);
@@ -4874,12 +5170,12 @@ inline XMVECTOR XM_CALLCONV XMVectorASinEst(FXMVECTOR V) noexcept
 {
     // 3-degree minimax approximation
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 Result;
-    Result.f[0] = asinf(V.vector4_f32[0]);
-    Result.f[1] = asinf(V.vector4_f32[1]);
-    Result.f[2] = asinf(V.vector4_f32[2]);
-    Result.f[3] = asinf(V.vector4_f32[3]);
+    Result.f[0] = asinf(XMVectorGetX(V));
+    Result.f[1] = asinf(XMVectorGetY(V));
+    Result.f[2] = asinf(XMVectorGetZ(V));
+    Result.f[3] = asinf(XMVectorGetW(V));
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t  nonnegative = vcgeq_f32(V, g_XMZero);
@@ -4947,8 +5243,8 @@ inline XMVECTOR XM_CALLCONV XMVectorACosEst(FXMVECTOR V) noexcept
 {
     // 3-degree minimax approximation
 
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { acosf(V.vector4_f32[0]), acosf(V.vector4_f32[1]), acosf(V.vector4_f32[2]), acosf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { acosf(XMVectorGetX(V)), acosf(XMVectorGetY(V)), acosf(XMVectorGetZ(V)), acosf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t  nonnegative = vcgeq_f32(V, g_XMZero);
@@ -5014,8 +5310,8 @@ inline XMVECTOR XM_CALLCONV XMVectorATanEst(FXMVECTOR V) noexcept
 {
     // 9-degree minimax approximation
 
-#if defined(_XM_NO_INTRINSICS_)
-    XMVECTORF32 Result = { { { atanf(V.vector4_f32[0]), atanf(V.vector4_f32[1]), atanf(V.vector4_f32[2]), atanf(V.vector4_f32[3]) } } };
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTORF32 Result = { { { atanf(XMVectorGetX(V)), atanf(XMVectorGetY(V)), atanf(XMVectorGetZ(V)), atanf(XMVectorGetW(V)) } } };
     return Result.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t absV = vabsq_f32(V);
@@ -5098,12 +5394,12 @@ inline XMVECTOR XM_CALLCONV XMVectorATanEst(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVectorATan2Est(FXMVECTOR Y, FXMVECTOR X) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 Result = { { {
-        atan2f(Y.vector4_f32[0], X.vector4_f32[0]),
-        atan2f(Y.vector4_f32[1], X.vector4_f32[1]),
-        atan2f(Y.vector4_f32[2], X.vector4_f32[2]),
-        atan2f(Y.vector4_f32[3], X.vector4_f32[3]),
+        atan2f(XMVectorGetX(Y), XMVectorGetX(X)),
+        atan2f(XMVectorGetY(Y), XMVectorGetY(X)),
+        atan2f(XMVectorGetZ(Y), XMVectorGetZ(X)),
+        atan2f(XMVectorGetW(Y), XMVectorGetW(X)),
     } } };
     return Result.v;
 #elif defined(_XM_SVML_INTRINSICS_)
@@ -5162,7 +5458,7 @@ inline XMVECTOR XM_CALLCONV XMVectorLerp(FXMVECTOR V0, FXMVECTOR V1, float t) no
 {
     // V0 + t * (V1 - V0)
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Scale  = XMVectorReplicate(t);
     XMVECTOR Length = XMVectorSubtract(V1, V0);
@@ -5184,7 +5480,7 @@ inline XMVECTOR XM_CALLCONV XMVectorLerpV(FXMVECTOR V0, FXMVECTOR V1, FXMVECTOR 
 {
     // V0 + T * (V1 - V0)
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Length = XMVectorSubtract(V1, V0);
     return XMVectorMultiplyAdd(Length, T, V0);
@@ -5208,7 +5504,7 @@ XMVectorHermite(FXMVECTOR Position0, FXMVECTOR Tangent0, FXMVECTOR Position1, GX
     //          (-2 * t^3 + 3 * t^2) * Position1 +
     //          (t^3 - t^2) * Tangent1
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     float t2 = t * t;
     float t3 = t * t2;
@@ -5266,15 +5562,15 @@ XMVectorHermiteV(FXMVECTOR Position0, FXMVECTOR Tangent0, FXMVECTOR Position1, G
     //          (-2 * t^3 + 3 * t^2) * Position1 +
     //          (t^3 - t^2) * Tangent1
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR T2 = XMVectorMultiply(T, T);
     XMVECTOR T3 = XMVectorMultiply(T, T2);
 
-    XMVECTOR P0 = XMVectorReplicate(2.0f * T3.vector4_f32[0] - 3.0f * T2.vector4_f32[0] + 1.0f);
-    XMVECTOR T0 = XMVectorReplicate(T3.vector4_f32[1] - 2.0f * T2.vector4_f32[1] + T.vector4_f32[1]);
-    XMVECTOR P1 = XMVectorReplicate(-2.0f * T3.vector4_f32[2] + 3.0f * T2.vector4_f32[2]);
-    XMVECTOR T1 = XMVectorReplicate(T3.vector4_f32[3] - T2.vector4_f32[3]);
+    XMVECTOR P0 = XMVectorReplicate(2.0f * XMVectorGetX(T3) - 3.0f * XMVectorGetX(T2) + 1.0f);
+    XMVECTOR T0 = XMVectorReplicate(XMVectorGetY(T3) - 2.0f * XMVectorGetY(T2) + XMVectorGetY(T));
+    XMVECTOR P1 = XMVectorReplicate(-2.0f * XMVectorGetZ(T3) + 3.0f * XMVectorGetZ(T2));
+    XMVECTOR T1 = XMVectorReplicate(XMVectorGetW(T3) - XMVectorGetW(T2));
 
     XMVECTOR Result = XMVectorMultiply(P0, Position0);
     Result          = XMVectorMultiplyAdd(T0, Tangent0, Result);
@@ -5352,7 +5648,7 @@ XMVectorCatmullRom(FXMVECTOR Position0, FXMVECTOR Position1, FXMVECTOR Position2
     //           (-3 * t^3 + 4 * t^2 + t) * Position2 +
     //           (t^3 - t^2) * Position3) * 0.5
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     float t2 = t * t;
     float t3 = t * t2;
@@ -5407,32 +5703,29 @@ XMVectorCatmullRom(FXMVECTOR Position0, FXMVECTOR Position1, FXMVECTOR Position2
 inline XMVECTOR XM_CALLCONV
 XMVectorCatmullRomV(FXMVECTOR Position0, FXMVECTOR Position1, FXMVECTOR Position2, GXMVECTOR Position3, HXMVECTOR T) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
-    float       fx      = T.vector4_f32[0];
-    float       fy      = T.vector4_f32[1];
-    float       fz      = T.vector4_f32[2];
-    float       fw      = T.vector4_f32[3];
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
+    float       fx      = XMVectorGetX(T);
+    float       fy      = XMVectorGetY(T);
+    float       fz      = XMVectorGetZ(T);
+    float       fw      = XMVectorGetW(T);
     XMVECTORF32 vResult = { { { 0.5f
-                                    * ((-fx * fx * fx + 2 * fx * fx - fx) * Position0.vector4_f32[0]
-                                        + (3 * fx * fx * fx - 5 * fx * fx + 2) * Position1.vector4_f32[0]
-                                        + (-3 * fx * fx * fx + 4 * fx * fx + fx) * Position2.vector4_f32[0]
-                                        + (fx * fx * fx - fx * fx) * Position3.vector4_f32[0]),
+                                    * ((-fx * fx * fx + 2 * fx * fx - fx) * XMVectorGetX(Position0)
+                                        + (3 * fx * fx * fx - 5 * fx * fx + 2) * XMVectorGetX(Position1)
+                                        + (-3 * fx * fx * fx + 4 * fx * fx + fx) * XMVectorGetX(Position2)
+                                        + (fx * fx * fx - fx * fx) * XMVectorGetX(Position3)),
 
         0.5f
-            * ((-fy * fy * fy + 2 * fy * fy - fy) * Position0.vector4_f32[1]
-                + (3 * fy * fy * fy - 5 * fy * fy + 2) * Position1.vector4_f32[1]
-                + (-3 * fy * fy * fy + 4 * fy * fy + fy) * Position2.vector4_f32[1] + (fy * fy * fy - fy * fy) * Position3.vector4_f32[1]),
+            * ((-fy * fy * fy + 2 * fy * fy - fy) * XMVectorGetY(Position0) + (3 * fy * fy * fy - 5 * fy * fy + 2) * XMVectorGetY(Position1)
+                + (-3 * fy * fy * fy + 4 * fy * fy + fy) * XMVectorGetY(Position2) + (fy * fy * fy - fy * fy) * XMVectorGetY(Position3)),
 
         0.5f
-            * ((-fz * fz * fz + 2 * fz * fz - fz) * Position0.vector4_f32[2]
-                + (3 * fz * fz * fz - 5 * fz * fz + 2) * Position1.vector4_f32[2]
-                + (-3 * fz * fz * fz + 4 * fz * fz + fz) * Position2.vector4_f32[2] + (fz * fz * fz - fz * fz) * Position3.vector4_f32[2]),
+            * ((-fz * fz * fz + 2 * fz * fz - fz) * XMVectorGetZ(Position0) + (3 * fz * fz * fz - 5 * fz * fz + 2) * XMVectorGetZ(Position1)
+                + (-3 * fz * fz * fz + 4 * fz * fz + fz) * XMVectorGetZ(Position2) + (fz * fz * fz - fz * fz) * XMVectorGetZ(Position3)),
 
         0.5f
-            * ((-fw * fw * fw + 2 * fw * fw - fw) * Position0.vector4_f32[3]
-                + (3 * fw * fw * fw - 5 * fw * fw + 2) * Position1.vector4_f32[3]
-                + (-3 * fw * fw * fw + 4 * fw * fw + fw) * Position2.vector4_f32[3]
-                + (fw * fw * fw - fw * fw) * Position3.vector4_f32[3]) } } };
+            * ((-fw * fw * fw + 2 * fw * fw - fw) * XMVectorGetW(Position0) + (3 * fw * fw * fw - 5 * fw * fw + 2) * XMVectorGetW(Position1)
+                + (-3 * fw * fw * fw + 4 * fw * fw + fw) * XMVectorGetW(Position2)
+                + (fw * fw * fw - fw * fw) * XMVectorGetW(Position3)) } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Catmul2 = { { { 2.0f, 2.0f, 2.0f, 2.0f } } };
@@ -5501,7 +5794,7 @@ inline XMVECTOR XM_CALLCONV XMVectorBaryCentric(FXMVECTOR Position0, FXMVECTOR P
 {
     // Result = Position0 + f * (Position1 - Position0) + g * (Position2 - Position0)
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR P10    = XMVectorSubtract(Position1, Position0);
     XMVECTOR ScaleF = XMVectorReplicate(f);
@@ -5536,7 +5829,7 @@ XMVectorBaryCentricV(FXMVECTOR Position0, FXMVECTOR Position1, FXMVECTOR Positio
 {
     // Result = Position0 + f * (Position1 - Position0) + g * (Position2 - Position0)
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR P10 = XMVectorSubtract(Position1, Position0);
     XMVECTOR P20 = XMVectorSubtract(Position2, Position0);
@@ -5575,6 +5868,8 @@ inline bool XM_CALLCONV XMVector2Equal(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] == V2.vector4_f32[0]) && (V1.vector4_f32[1] == V2.vector4_f32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorEqual(V1, V2)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vceq_f32(vget_low_f32(V1), vget_low_f32(V2));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) == 0xFFFFFFFFFFFFFFFFU);
@@ -5602,6 +5897,8 @@ inline uint32_t XM_CALLCONV XMVector2EqualR(FXMVECTOR V1, FXMVECTOR V2) noexcept
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorEqual(V1, V2)), 0x3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vceq_f32(vget_low_f32(V1), vget_low_f32(V2));
     uint64_t   r     = vget_lane_u64(vreinterpret_u64_u32(vTemp), 0);
@@ -5638,6 +5935,8 @@ inline bool XM_CALLCONV XMVector2EqualInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_u32[0] == V2.vector4_u32[0]) && (V1.vector4_u32[1] == V2.vector4_u32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorEqualInt(V1, V2)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vceq_u32(vget_low_u32(vreinterpretq_u32_f32(V1)), vget_low_u32(vreinterpretq_u32_f32(V2)));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) == 0xFFFFFFFFFFFFFFFFU);
@@ -5664,6 +5963,8 @@ inline uint32_t XM_CALLCONV XMVector2EqualIntR(FXMVECTOR V1, FXMVECTOR V2) noexc
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorEqualInt(V1, V2)), 0x3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vceq_u32(vget_low_u32(vreinterpretq_u32_f32(V1)), vget_low_u32(vreinterpretq_u32_f32(V2)));
     uint64_t   r     = vget_lane_u64(vreinterpret_u64_u32(vTemp), 0);
@@ -5701,6 +6002,8 @@ inline bool XM_CALLCONV XMVector2NearEqual(FXMVECTOR V1, FXMVECTOR V2, FXMVECTOR
     float dx = fabsf(V1.vector4_f32[0] - V2.vector4_f32[0]);
     float dy = fabsf(V1.vector4_f32[1] - V2.vector4_f32[1]);
     return ((dx <= Epsilon.vector4_f32[0]) && (dy <= Epsilon.vector4_f32[1]));
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorNearEqual(V1, V2, Epsilon)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t vDelta = vsub_f32(vget_low_f32(V1), vget_low_f32(V2));
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -5729,6 +6032,8 @@ inline bool XM_CALLCONV XMVector2NotEqual(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] != V2.vector4_f32[0]) || (V1.vector4_f32[1] != V2.vector4_f32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorNotEqual(V1, V2)) & 0x3) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vceq_f32(vget_low_f32(V1), vget_low_f32(V2));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) != 0xFFFFFFFFFFFFFFFFU);
@@ -5745,6 +6050,8 @@ inline bool XM_CALLCONV XMVector2NotEqualInt(FXMVECTOR V1, FXMVECTOR V2) noexcep
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_u32[0] != V2.vector4_u32[0]) || (V1.vector4_u32[1] != V2.vector4_u32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorNotEqualInt(V1, V2)) & 0x3) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vceq_u32(vget_low_u32(vreinterpretq_u32_f32(V1)), vget_low_u32(vreinterpretq_u32_f32(V2)));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) != 0xFFFFFFFFFFFFFFFFU);
@@ -5760,6 +6067,8 @@ inline bool XM_CALLCONV XMVector2Greater(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] > V2.vector4_f32[0]) && (V1.vector4_f32[1] > V2.vector4_f32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorGreater(V1, V2)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vcgt_f32(vget_low_f32(V1), vget_low_f32(V2));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) == 0xFFFFFFFFFFFFFFFFU);
@@ -5787,6 +6096,8 @@ inline uint32_t XM_CALLCONV XMVector2GreaterR(FXMVECTOR V1, FXMVECTOR V2) noexce
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorGreater(V1, V2)), 0x3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vcgt_f32(vget_low_f32(V1), vget_low_f32(V2));
     uint64_t   r     = vget_lane_u64(vreinterpret_u64_u32(vTemp), 0);
@@ -5822,6 +6133,8 @@ inline bool XM_CALLCONV XMVector2GreaterOrEqual(FXMVECTOR V1, FXMVECTOR V2) noex
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] >= V2.vector4_f32[0]) && (V1.vector4_f32[1] >= V2.vector4_f32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorGreaterOrEqual(V1, V2)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vcge_f32(vget_low_f32(V1), vget_low_f32(V2));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) == 0xFFFFFFFFFFFFFFFFU);
@@ -5848,6 +6161,8 @@ inline uint32_t XM_CALLCONV XMVector2GreaterOrEqualR(FXMVECTOR V1, FXMVECTOR V2)
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorGreaterOrEqual(V1, V2)), 0x3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vcge_f32(vget_low_f32(V1), vget_low_f32(V2));
     uint64_t   r     = vget_lane_u64(vreinterpret_u64_u32(vTemp), 0);
@@ -5883,6 +6198,8 @@ inline bool XM_CALLCONV XMVector2Less(FXMVECTOR V1, FXMVECTOR V2) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] < V2.vector4_f32[0]) && (V1.vector4_f32[1] < V2.vector4_f32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorLess(V1, V2)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vclt_f32(vget_low_f32(V1), vget_low_f32(V2));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) == 0xFFFFFFFFFFFFFFFFU);
@@ -5898,6 +6215,8 @@ inline bool XM_CALLCONV XMVector2LessOrEqual(FXMVECTOR V1, FXMVECTOR V2) noexcep
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] <= V2.vector4_f32[0]) && (V1.vector4_f32[1] <= V2.vector4_f32[1])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorLessOrEqual(V1, V2)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t vTemp = vcle_f32(vget_low_f32(V1), vget_low_f32(V2));
     return (vget_lane_u64(vreinterpret_u64_u32(vTemp), 0) == 0xFFFFFFFFFFFFFFFFU);
@@ -5915,6 +6234,8 @@ inline bool XM_CALLCONV XMVector2InBounds(FXMVECTOR V, FXMVECTOR Bounds) noexcep
     return (((V.vector4_f32[0] <= Bounds.vector4_f32[0] && V.vector4_f32[0] >= -Bounds.vector4_f32[0])
                 && (V.vector4_f32[1] <= Bounds.vector4_f32[1] && V.vector4_f32[1] >= -Bounds.vector4_f32[1]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorInBounds(V, Bounds)) & 0x3) == 0x3;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL = vget_low_f32(V);
     float32x2_t B  = vget_low_f32(Bounds);
@@ -5953,6 +6274,8 @@ inline bool XM_CALLCONV XMVector2IsNaN(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (XMISNAN(V.vector4_f32[0]) || XMISNAN(V.vector4_f32[1]));
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorIsNaN(V)) & 0x3) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(__clang__) && __FINITE_MATH_ONLY__
     return isnan(vgetq_lane_f32(V, 0)) || isnan(vgetq_lane_f32(V, 1));
@@ -5988,6 +6311,8 @@ inline bool XM_CALLCONV XMVector2IsInfinite(FXMVECTOR V) noexcept
 #if defined(_XM_NO_INTRINSICS_)
 
     return (XMISINF(V.vector4_f32[0]) || XMISINF(V.vector4_f32[1]));
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorIsInfinite(V)) & 0x3) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Mask off the sign bit
     uint32x2_t vTemp = vand_u32(vget_low_u32(vreinterpretq_u32_f32(V)), vget_low_u32(g_XMAbsMask));
@@ -6019,6 +6344,9 @@ inline XMVECTOR XM_CALLCONV XMVector2Dot(FXMVECTOR V1, FXMVECTOR V2) noexcept
     Result.f[0] = Result.f[1] = Result.f[2] = Result.f[3] = V1.vector4_f32[0] * V2.vector4_f32[0] + V1.vector4_f32[1] * V2.vector4_f32[1];
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR product = XMVectorMultiply(V1, V2);
+    return XMVectorReplicate(XMVectorGetX(product) + XMVectorGetY(product));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Perform the dot product on x and y
     float32x2_t vTemp = vmul_f32(vget_low_f32(V1), vget_low_f32(V2));
@@ -6054,6 +6382,9 @@ inline XMVECTOR XM_CALLCONV XMVector2Cross(FXMVECTOR V1, FXMVECTOR V2) noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = fCross;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR product = XMVectorMultiply(V1, XMVectorSwizzle<1, 0, 3, 2>(V2));
+    return XMVectorReplicate(XMVectorGetX(product) - XMVectorGetY(product));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Negate = { { { 1.f, -1.f, 0, 0 } } };
 
@@ -6087,7 +6418,7 @@ inline XMVECTOR XM_CALLCONV XMVector2LengthSq(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector2ReciprocalLengthEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVector2LengthSq(V);
@@ -6128,7 +6459,7 @@ inline XMVECTOR XM_CALLCONV XMVector2ReciprocalLengthEst(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector2ReciprocalLength(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVector2LengthSq(V);
@@ -6178,7 +6509,7 @@ inline XMVECTOR XM_CALLCONV XMVector2ReciprocalLength(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector2LengthEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVector2LengthSq(V);
@@ -6223,7 +6554,7 @@ inline XMVECTOR XM_CALLCONV XMVector2LengthEst(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector2Length(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVector2LengthSq(V);
@@ -6276,7 +6607,7 @@ inline XMVECTOR XM_CALLCONV XMVector2Length(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector2NormalizeEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVector2ReciprocalLength(V);
@@ -6339,6 +6670,12 @@ inline XMVECTOR XM_CALLCONV XMVector2Normalize(FXMVECTOR V) noexcept
     vResult.vector4_f32[3] = V.vector4_f32[3] * fLength;
     return vResult;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR lengthSq = XMVector2LengthSq(V);
+    const XMVECTOR length   = XMVectorSqrt(lengthSq);
+    const XMVECTOR result   = XMVectorDivide(V, length);
+    const XMVECTOR nonzero  = XMVectorAndInt(result, XMVectorNotEqual(length, XMVectorZero()));
+    return XMVectorSelect(nonzero, XMVectorSplatQNaN(), XMVectorEqualInt(lengthSq, XMVectorSplatInfinity()));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL = vget_low_f32(V);
     // Dot2
@@ -6542,6 +6879,15 @@ inline XMVECTOR XM_CALLCONV XMVector2RefractV(FXMVECTOR Incident, FXMVECTOR Norm
     vResult.vector4_f32[3] = 0.0f;
     return vResult;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR dot    = XMVector2Dot(Incident, Normal);
+    const XMVECTOR one    = XMVectorSplatOne();
+    const XMVECTOR r      = XMVectorNegativeMultiplySubtract(XMVectorMultiply(RefractionIndex, RefractionIndex),
+        XMVectorNegativeMultiplySubtract(dot, dot, one),
+        one);
+    const XMVECTOR scale  = XMVectorMultiplyAdd(RefractionIndex, dot, XMVectorSqrt(r));
+    const XMVECTOR result = XMVectorNegativeMultiplySubtract(Normal, scale, XMVectorMultiply(Incident, RefractionIndex));
+    return XMVectorAndInt(result, XMVectorGreaterOrEqual(r, XMVectorZero()));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t IL  = vget_low_f32(Incident);
     float32x2_t NL  = vget_low_f32(Normal);
@@ -6602,6 +6948,8 @@ inline XMVECTOR XM_CALLCONV XMVector2Orthogonal(FXMVECTOR V) noexcept
     XMVECTORF32 Result = { { { -V.vector4_f32[1], V.vector4_f32[0], 0.f, 0.f } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSet(-XMVectorGetY(V), XMVectorGetX(V), 0.f, 0.f);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Negate = { { { -1.f, 1.f, 0, 0 } } };
     const float32x2_t        zero   = vdup_n_f32(0);
@@ -6685,7 +7033,7 @@ inline XMVECTOR XM_CALLCONV XMVector2IntersectLine(FXMVECTOR Line1Point1,
     FXMVECTOR                                                Line2Point1,
     GXMVECTOR                                                Line2Point2) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     XMVECTOR V1 = XMVectorSubtract(Line1Point2, Line1Point1);
     XMVECTOR V2 = XMVectorSubtract(Line2Point2, Line2Point1);
@@ -6756,7 +7104,7 @@ inline XMVECTOR XM_CALLCONV XMVector2IntersectLine(FXMVECTOR Line1Point1,
 
 inline XMVECTOR XM_CALLCONV XMVector2Transform(FXMVECTOR V, FXMMATRIX M) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Y = XMVectorSplatY(V);
     XMVECTOR X = XMVectorSplatX(V);
@@ -6797,7 +7145,7 @@ _Use_decl_annotations_ inline XMFLOAT4* XM_CALLCONV XMVector2TransformStream(XMF
     assert(OutputStride >= sizeof(XMFLOAT4));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT4));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     auto pInputVector  = reinterpret_cast<const uint8_t*>(pInputStream);
     auto pOutputVector = reinterpret_cast<uint8_t*>(pOutputStream);
@@ -7225,7 +7573,7 @@ _Use_decl_annotations_ inline XMFLOAT2* XM_CALLCONV XMVector2TransformCoordStrea
     assert(OutputStride >= sizeof(XMFLOAT2));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT2));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     auto pInputVector  = reinterpret_cast<const uint8_t*>(pInputStream);
     auto pOutputVector = reinterpret_cast<uint8_t*>(pOutputStream);
@@ -7715,7 +8063,7 @@ _Use_decl_annotations_ inline XMFLOAT2* XM_CALLCONV XMVector2TransformCoordStrea
 
 inline XMVECTOR XM_CALLCONV XMVector2TransformNormal(FXMVECTOR V, FXMMATRIX M) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Y = XMVectorSplatY(V);
     XMVECTOR X = XMVectorSplatX(V);
@@ -7756,7 +8104,7 @@ _Use_decl_annotations_ inline XMFLOAT2* XM_CALLCONV XMVector2TransformNormalStre
     assert(OutputStride >= sizeof(XMFLOAT2));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT2));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     auto pInputVector  = reinterpret_cast<const uint8_t*>(pInputStream);
     auto pOutputVector = reinterpret_cast<uint8_t*>(pOutputStream);
@@ -8144,6 +8492,8 @@ inline bool XM_CALLCONV XMVector3Equal(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (
         ((V1.vector4_f32[0] == V2.vector4_f32[0]) && (V1.vector4_f32[1] == V2.vector4_f32[1]) && (V1.vector4_f32[2] == V2.vector4_f32[2]))
         != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorEqual(V1, V2)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8171,6 +8521,8 @@ inline uint32_t XM_CALLCONV XMVector3EqualR(FXMVECTOR V1, FXMVECTOR V2) noexcept
         CR = XM_CRMASK_CR6FALSE;
     }
     return CR;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorEqual(V1, V2)), 0x7);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8211,6 +8563,8 @@ inline bool XM_CALLCONV XMVector3EqualInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (
         ((V1.vector4_u32[0] == V2.vector4_u32[0]) && (V1.vector4_u32[1] == V2.vector4_u32[1]) && (V1.vector4_u32[2] == V2.vector4_u32[2]))
         != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorEqualInt(V1, V2)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8238,6 +8592,8 @@ inline uint32_t XM_CALLCONV XMVector3EqualIntR(FXMVECTOR V1, FXMVECTOR V2) noexc
         CR = XM_CRMASK_CR6FALSE;
     }
     return CR;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorEqualInt(V1, V2)), 0x7);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8281,6 +8637,8 @@ inline bool XM_CALLCONV XMVector3NearEqual(FXMVECTOR V1, FXMVECTOR V2, FXMVECTOR
     dy = fabsf(V1.vector4_f32[1] - V2.vector4_f32[1]);
     dz = fabsf(V1.vector4_f32[2] - V2.vector4_f32[2]);
     return (((dx <= Epsilon.vector4_f32[0]) && (dy <= Epsilon.vector4_f32[1]) && (dz <= Epsilon.vector4_f32[2])) != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorNearEqual(V1, V2, Epsilon)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t vDelta = vsubq_f32(V1, V2);
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -8312,6 +8670,8 @@ inline bool XM_CALLCONV XMVector3NotEqual(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (
         ((V1.vector4_f32[0] != V2.vector4_f32[0]) || (V1.vector4_f32[1] != V2.vector4_f32[1]) || (V1.vector4_f32[2] != V2.vector4_f32[2]))
         != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorNotEqual(V1, V2)) & 0x7) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8331,6 +8691,8 @@ inline bool XM_CALLCONV XMVector3NotEqualInt(FXMVECTOR V1, FXMVECTOR V2) noexcep
     return (
         ((V1.vector4_u32[0] != V2.vector4_u32[0]) || (V1.vector4_u32[1] != V2.vector4_u32[1]) || (V1.vector4_u32[2] != V2.vector4_u32[2]))
         != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorNotEqualInt(V1, V2)) & 0x7) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8349,6 +8711,8 @@ inline bool XM_CALLCONV XMVector3Greater(FXMVECTOR V1, FXMVECTOR V2) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] > V2.vector4_f32[0]) && (V1.vector4_f32[1] > V2.vector4_f32[1]) && (V1.vector4_f32[2] > V2.vector4_f32[2]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorGreater(V1, V2)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgtq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8377,6 +8741,8 @@ inline uint32_t XM_CALLCONV XMVector3GreaterR(FXMVECTOR V1, FXMVECTOR V2) noexce
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorGreater(V1, V2)), 0x7);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgtq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8417,6 +8783,8 @@ inline bool XM_CALLCONV XMVector3GreaterOrEqual(FXMVECTOR V1, FXMVECTOR V2) noex
     return (
         ((V1.vector4_f32[0] >= V2.vector4_f32[0]) && (V1.vector4_f32[1] >= V2.vector4_f32[1]) && (V1.vector4_f32[2] >= V2.vector4_f32[2]))
         != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorGreaterOrEqual(V1, V2)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgeq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8445,6 +8813,8 @@ inline uint32_t XM_CALLCONV XMVector3GreaterOrEqualR(FXMVECTOR V1, FXMVECTOR V2)
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorGreaterOrEqual(V1, V2)), 0x7);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgeq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8484,6 +8854,8 @@ inline bool XM_CALLCONV XMVector3Less(FXMVECTOR V1, FXMVECTOR V2) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     return (((V1.vector4_f32[0] < V2.vector4_f32[0]) && (V1.vector4_f32[1] < V2.vector4_f32[1]) && (V1.vector4_f32[2] < V2.vector4_f32[2]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorLess(V1, V2)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcltq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8503,6 +8875,8 @@ inline bool XM_CALLCONV XMVector3LessOrEqual(FXMVECTOR V1, FXMVECTOR V2) noexcep
     return (
         ((V1.vector4_f32[0] <= V2.vector4_f32[0]) && (V1.vector4_f32[1] <= V2.vector4_f32[1]) && (V1.vector4_f32[2] <= V2.vector4_f32[2]))
         != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorLessOrEqual(V1, V2)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcleq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -8523,6 +8897,8 @@ inline bool XM_CALLCONV XMVector3InBounds(FXMVECTOR V, FXMVECTOR Bounds) noexcep
                 && (V.vector4_f32[1] <= Bounds.vector4_f32[1] && V.vector4_f32[1] >= -Bounds.vector4_f32[1])
                 && (V.vector4_f32[2] <= Bounds.vector4_f32[2] && V.vector4_f32[2] >= -Bounds.vector4_f32[2]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorInBounds(V, Bounds)) & 0x7) == 0x7;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Test if less than or equal
     uint32x4_t ivTemp1 = vcleq_f32(V, Bounds);
@@ -8565,6 +8941,8 @@ inline bool XM_CALLCONV XMVector3IsNaN(FXMVECTOR V) noexcept
 
     return (XMISNAN(V.vector4_f32[0]) || XMISNAN(V.vector4_f32[1]) || XMISNAN(V.vector4_f32[2]));
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorIsNaN(V)) & 0x7) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(__clang__) && __FINITE_MATH_ONLY__
     return isnan(vgetq_lane_f32(V, 0)) || isnan(vgetq_lane_f32(V, 1)) || isnan(vgetq_lane_f32(V, 2));
@@ -8600,6 +8978,8 @@ inline bool XM_CALLCONV XMVector3IsInfinite(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (XMISINF(V.vector4_f32[0]) || XMISINF(V.vector4_f32[1]) || XMISINF(V.vector4_f32[2]));
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return (wasm_i32x4_bitmask(XMVectorIsInfinite(V)) & 0x7) != 0;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Mask off the sign bit
     uint32x4_t vTempInf = vandq_u32(vreinterpretq_u32_f32(V), g_XMAbsMask);
@@ -8632,6 +9012,9 @@ inline XMVECTOR XM_CALLCONV XMVector3Dot(FXMVECTOR V1, FXMVECTOR V2) noexcept
     XMVECTORF32 vResult;
     vResult.f[0] = vResult.f[1] = vResult.f[2] = vResult.f[3] = fValue;
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR product = XMVectorMultiply(V1, V2);
+    return XMVectorReplicate(XMVectorGetX(product) + XMVectorGetY(product) + XMVectorGetZ(product));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t vTemp = vmulq_f32(V1, V2);
     float32x2_t v1    = vget_low_f32(vTemp);
@@ -8675,6 +9058,11 @@ inline XMVECTOR XM_CALLCONV XMVector3Cross(FXMVECTOR V1, FXMVECTOR V2) noexcept
         (V1.vector4_f32[0] * V2.vector4_f32[1]) - (V1.vector4_f32[1] * V2.vector4_f32[0]),
         0.0f } } };
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR a     = XMVectorSwizzle<1, 2, 0, 3>(V1);
+    const XMVECTOR b     = XMVectorSwizzle<1, 2, 0, 3>(V2);
+    const XMVECTOR cross = XMVectorNegativeMultiplySubtract(a, V2, XMVectorMultiply(V1, b));
+    return XMVectorSetW(XMVectorSwizzle<1, 2, 0, 3>(cross), 0.f);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t v1xy = vget_low_f32(V1);
     float32x2_t v2xy = vget_low_f32(V2);
@@ -8718,7 +9106,7 @@ inline XMVECTOR XM_CALLCONV XMVector3LengthSq(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector3ReciprocalLengthEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -8771,7 +9159,7 @@ inline XMVECTOR XM_CALLCONV XMVector3ReciprocalLengthEst(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector3ReciprocalLength(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -8834,7 +9222,7 @@ inline XMVECTOR XM_CALLCONV XMVector3ReciprocalLength(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector3LengthEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -8891,7 +9279,7 @@ inline XMVECTOR XM_CALLCONV XMVector3LengthEst(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector3Length(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -8956,7 +9344,7 @@ inline XMVECTOR XM_CALLCONV XMVector3Length(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector3NormalizeEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVector3ReciprocalLength(V);
@@ -9031,6 +9419,12 @@ inline XMVECTOR XM_CALLCONV XMVector3Normalize(FXMVECTOR V) noexcept
     vResult.vector4_f32[3] = V.vector4_f32[3] * fLength;
     return vResult;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR lengthSq = XMVector3LengthSq(V);
+    const XMVECTOR length   = XMVectorSqrt(lengthSq);
+    const XMVECTOR result   = XMVectorDivide(V, length);
+    const XMVECTOR nonzero  = XMVectorAndInt(result, XMVectorNotEqual(length, XMVectorZero()));
+    return XMVectorSelect(nonzero, XMVectorSplatQNaN(), XMVectorEqualInt(lengthSq, XMVectorSplatInfinity()));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Dot3
     float32x4_t vTemp      = vmulq_f32(V, V);
@@ -9206,7 +9600,7 @@ inline XMVECTOR XM_CALLCONV XMVector3RefractV(FXMVECTOR Incident, FXMVECTOR Norm
     // Result = RefractionIndex * Incident - Normal * (RefractionIndex * dot(Incident, Normal) +
     // sqrt(1 - RefractionIndex * RefractionIndex * (1 - dot(Incident, Normal) * dot(Incident, Normal))))
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     const XMVECTOR Zero = XMVectorZero();
 
@@ -9429,7 +9823,7 @@ inline XMVECTOR XM_CALLCONV XMVector3InverseRotate(FXMVECTOR V, FXMVECTOR Rotati
 
 inline XMVECTOR XM_CALLCONV XMVector3Transform(FXMVECTOR V, FXMMATRIX M) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Z = XMVectorSplatZ(V);
     XMVECTOR Y = XMVectorSplatY(V);
@@ -9480,7 +9874,7 @@ _Use_decl_annotations_ inline XMFLOAT4* XM_CALLCONV XMVector3TransformStream(XMF
     assert(OutputStride >= sizeof(XMFLOAT4));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT4));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     auto pInputVector  = reinterpret_cast<const uint8_t*>(pInputStream);
     auto pOutputVector = reinterpret_cast<uint8_t*>(pOutputStream);
@@ -9845,7 +10239,7 @@ _Use_decl_annotations_ inline XMFLOAT3* XM_CALLCONV XMVector3TransformCoordStrea
     assert(OutputStride >= sizeof(XMFLOAT3));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT3));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     auto pInputVector  = reinterpret_cast<const uint8_t*>(pInputStream);
     auto pOutputVector = reinterpret_cast<uint8_t*>(pOutputStream);
@@ -10301,7 +10695,7 @@ _Use_decl_annotations_ inline XMFLOAT3* XM_CALLCONV XMVector3TransformCoordStrea
 
 inline XMVECTOR XM_CALLCONV XMVector3TransformNormal(FXMVECTOR V, FXMMATRIX M) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Z = XMVectorSplatZ(V);
     XMVECTOR Y = XMVectorSplatY(V);
@@ -10352,7 +10746,7 @@ _Use_decl_annotations_ inline XMFLOAT3* XM_CALLCONV XMVector3TransformNormalStre
     assert(OutputStride >= sizeof(XMFLOAT3));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT3));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     auto pInputVector  = reinterpret_cast<const uint8_t*>(pInputStream);
     auto pOutputVector = reinterpret_cast<uint8_t*>(pOutputStream);
@@ -10775,7 +11169,7 @@ _Use_decl_annotations_ inline XMFLOAT3* XM_CALLCONV XMVector3ProjectStream(XMFLO
     assert(OutputStride >= sizeof(XMFLOAT3));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT3));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     const float HalfViewportWidth  = ViewportWidth * 0.5f;
     const float HalfViewportHeight = ViewportHeight * 0.5f;
@@ -11313,7 +11707,7 @@ _Use_decl_annotations_ inline XMFLOAT3* XM_CALLCONV XMVector3UnprojectStream(XMF
     assert(OutputStride >= sizeof(XMFLOAT3));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT3));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     static const XMVECTORF32 D = { { { -1.0f, 1.0f, 0.0f, 0.0f } } };
 
@@ -11842,6 +12236,8 @@ inline bool XM_CALLCONV XMVector4Equal(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (((V1.vector4_f32[0] == V2.vector4_f32[0]) && (V1.vector4_f32[1] == V2.vector4_f32[1])
                 && (V1.vector4_f32[2] == V2.vector4_f32[2]) && (V1.vector4_f32[3] == V2.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorEqual(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -11875,6 +12271,8 @@ inline uint32_t XM_CALLCONV XMVector4EqualR(FXMVECTOR V1, FXMVECTOR V2) noexcept
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorEqual(V1, V2)), 0xF);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -11915,6 +12313,8 @@ inline bool XM_CALLCONV XMVector4EqualInt(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (((V1.vector4_u32[0] == V2.vector4_u32[0]) && (V1.vector4_u32[1] == V2.vector4_u32[1])
                 && (V1.vector4_u32[2] == V2.vector4_u32[2]) && (V1.vector4_u32[3] == V2.vector4_u32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorEqualInt(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -11946,6 +12346,8 @@ inline uint32_t XM_CALLCONV XMVector4EqualIntR(FXMVECTOR V1, FXMVECTOR V2) noexc
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorEqualInt(V1, V2)), 0xF);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -11990,6 +12392,8 @@ inline bool XM_CALLCONV XMVector4NearEqual(FXMVECTOR V1, FXMVECTOR V2, FXMVECTOR
     return (((dx <= Epsilon.vector4_f32[0]) && (dy <= Epsilon.vector4_f32[1]) && (dz <= Epsilon.vector4_f32[2])
                 && (dw <= Epsilon.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorNearEqual(V1, V2, Epsilon));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t vDelta = vsubq_f32(V1, V2);
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -12020,6 +12424,8 @@ inline bool XM_CALLCONV XMVector4NotEqual(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (((V1.vector4_f32[0] != V2.vector4_f32[0]) || (V1.vector4_f32[1] != V2.vector4_f32[1])
                 || (V1.vector4_f32[2] != V2.vector4_f32[2]) || (V1.vector4_f32[3] != V2.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_any_true(XMVectorNotEqual(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12041,6 +12447,8 @@ inline bool XM_CALLCONV XMVector4NotEqualInt(FXMVECTOR V1, FXMVECTOR V2) noexcep
     return (((V1.vector4_u32[0] != V2.vector4_u32[0]) || (V1.vector4_u32[1] != V2.vector4_u32[1])
                 || (V1.vector4_u32[2] != V2.vector4_u32[2]) || (V1.vector4_u32[3] != V2.vector4_u32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_any_true(XMVectorNotEqualInt(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vceqq_u32(vreinterpretq_u32_f32(V1), vreinterpretq_u32_f32(V2));
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12062,6 +12470,8 @@ inline bool XM_CALLCONV XMVector4Greater(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (((V1.vector4_f32[0] > V2.vector4_f32[0]) && (V1.vector4_f32[1] > V2.vector4_f32[1]) && (V1.vector4_f32[2] > V2.vector4_f32[2])
                 && (V1.vector4_f32[3] > V2.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorGreater(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgtq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12093,6 +12503,8 @@ inline uint32_t XM_CALLCONV XMVector4GreaterR(FXMVECTOR V1, FXMVECTOR V2) noexce
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorGreater(V1, V2)), 0xF);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgtq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12133,6 +12545,8 @@ inline bool XM_CALLCONV XMVector4GreaterOrEqual(FXMVECTOR V1, FXMVECTOR V2) noex
     return (((V1.vector4_f32[0] >= V2.vector4_f32[0]) && (V1.vector4_f32[1] >= V2.vector4_f32[1])
                 && (V1.vector4_f32[2] >= V2.vector4_f32[2]) && (V1.vector4_f32[3] >= V2.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorGreaterOrEqual(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgeq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12164,6 +12578,8 @@ inline uint32_t XM_CALLCONV XMVector4GreaterOrEqualR(FXMVECTOR V1, FXMVECTOR V2)
     }
     return CR;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return MathInternal::XMComparisonRecord(wasm_i32x4_bitmask(XMVectorGreaterOrEqual(V1, V2)), 0xF);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcgeq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12204,6 +12620,8 @@ inline bool XM_CALLCONV XMVector4Less(FXMVECTOR V1, FXMVECTOR V2) noexcept
     return (((V1.vector4_f32[0] < V2.vector4_f32[0]) && (V1.vector4_f32[1] < V2.vector4_f32[1]) && (V1.vector4_f32[2] < V2.vector4_f32[2])
                 && (V1.vector4_f32[3] < V2.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorLess(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcltq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12225,6 +12643,8 @@ inline bool XM_CALLCONV XMVector4LessOrEqual(FXMVECTOR V1, FXMVECTOR V2) noexcep
     return (((V1.vector4_f32[0] <= V2.vector4_f32[0]) && (V1.vector4_f32[1] <= V2.vector4_f32[1])
                 && (V1.vector4_f32[2] <= V2.vector4_f32[2]) && (V1.vector4_f32[3] <= V2.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorLessOrEqual(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t   vResult = vcleq_f32(V1, V2);
     uint8x8x2_t  vTemp   = vzip_u8(vget_low_u8(vreinterpretq_u8_u32(vResult)), vget_high_u8(vreinterpretq_u8_u32(vResult)));
@@ -12248,6 +12668,8 @@ inline bool XM_CALLCONV XMVector4InBounds(FXMVECTOR V, FXMVECTOR Bounds) noexcep
                 && (V.vector4_f32[2] <= Bounds.vector4_f32[2] && V.vector4_f32[2] >= -Bounds.vector4_f32[2])
                 && (V.vector4_f32[3] <= Bounds.vector4_f32[3] && V.vector4_f32[3] >= -Bounds.vector4_f32[3]))
             != 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_i32x4_all_true(XMVectorInBounds(V, Bounds));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Test if less than or equal
     uint32x4_t ivTemp1 = vcleq_f32(V, Bounds);
@@ -12288,6 +12710,8 @@ inline bool XM_CALLCONV XMVector4IsNaN(FXMVECTOR V) noexcept
 {
 #if defined(_XM_NO_INTRINSICS_)
     return (XMISNAN(V.vector4_f32[0]) || XMISNAN(V.vector4_f32[1]) || XMISNAN(V.vector4_f32[2]) || XMISNAN(V.vector4_f32[3]));
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_any_true(XMVectorIsNaN(V));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(__clang__) && __FINITE_MATH_ONLY__
     return isnan(vgetq_lane_f32(V, 0)) || isnan(vgetq_lane_f32(V, 1)) || isnan(vgetq_lane_f32(V, 2)) || isnan(vgetq_lane_f32(V, 3));
@@ -12325,6 +12749,8 @@ inline bool XM_CALLCONV XMVector4IsInfinite(FXMVECTOR V) noexcept
 
     return (XMISINF(V.vector4_f32[0]) || XMISINF(V.vector4_f32[1]) || XMISINF(V.vector4_f32[2]) || XMISINF(V.vector4_f32[3]));
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_any_true(XMVectorIsInfinite(V));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Mask off the sign bit
     uint32x4_t vTempInf = vandq_u32(vreinterpretq_u32_f32(V), g_XMAbsMask);
@@ -12359,6 +12785,8 @@ inline XMVECTOR XM_CALLCONV XMVector4Dot(FXMVECTOR V1, FXMVECTOR V2) noexcept
                                                             + V1.vector4_f32[2] * V2.vector4_f32[2] + V1.vector4_f32[3] * V2.vector4_f32[3];
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorSum(XMVectorMultiply(V1, V2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t vTemp = vmulq_f32(V1, V2);
     float32x2_t v1    = vget_low_f32(vTemp);
@@ -12410,6 +12838,27 @@ inline XMVECTOR XM_CALLCONV XMVector4Cross(FXMVECTOR V1, FXMVECTOR V2, FXMVECTOR
     } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTOR result = XMVectorMultiply(XMVectorSwizzle<XM_SWIZZLE_Z, XM_SWIZZLE_W, XM_SWIZZLE_Y, XM_SWIZZLE_Z>(V2),
+        XMVectorSwizzle<XM_SWIZZLE_W, XM_SWIZZLE_Z, XM_SWIZZLE_W, XM_SWIZZLE_Y>(V3));
+    result          = XMVectorNegativeMultiplySubtract(XMVectorSwizzle<XM_SWIZZLE_W, XM_SWIZZLE_Z, XM_SWIZZLE_W, XM_SWIZZLE_Y>(V2),
+        XMVectorSwizzle<XM_SWIZZLE_Z, XM_SWIZZLE_W, XM_SWIZZLE_Y, XM_SWIZZLE_Z>(V3),
+        result);
+    result          = XMVectorMultiply(result, XMVectorSwizzle<XM_SWIZZLE_Y, XM_SWIZZLE_X, XM_SWIZZLE_X, XM_SWIZZLE_X>(V1));
+
+    XMVECTOR term = XMVectorMultiply(XMVectorSwizzle<XM_SWIZZLE_Y, XM_SWIZZLE_W, XM_SWIZZLE_X, XM_SWIZZLE_Z>(V2),
+        XMVectorSwizzle<XM_SWIZZLE_W, XM_SWIZZLE_X, XM_SWIZZLE_W, XM_SWIZZLE_X>(V3));
+    term          = XMVectorNegativeMultiplySubtract(XMVectorSwizzle<XM_SWIZZLE_W, XM_SWIZZLE_X, XM_SWIZZLE_W, XM_SWIZZLE_X>(V2),
+        XMVectorSwizzle<XM_SWIZZLE_Y, XM_SWIZZLE_W, XM_SWIZZLE_X, XM_SWIZZLE_Z>(V3),
+        term);
+    result = XMVectorNegativeMultiplySubtract(XMVectorSwizzle<XM_SWIZZLE_Z, XM_SWIZZLE_Z, XM_SWIZZLE_Y, XM_SWIZZLE_Y>(V1), term, result);
+
+    term = XMVectorMultiply(XMVectorSwizzle<XM_SWIZZLE_Y, XM_SWIZZLE_Z, XM_SWIZZLE_X, XM_SWIZZLE_Y>(V2),
+        XMVectorSwizzle<XM_SWIZZLE_Z, XM_SWIZZLE_X, XM_SWIZZLE_Y, XM_SWIZZLE_X>(V3));
+    term = XMVectorNegativeMultiplySubtract(XMVectorSwizzle<XM_SWIZZLE_Z, XM_SWIZZLE_X, XM_SWIZZLE_Y, XM_SWIZZLE_X>(V2),
+        XMVectorSwizzle<XM_SWIZZLE_Y, XM_SWIZZLE_Z, XM_SWIZZLE_X, XM_SWIZZLE_Y>(V3),
+        term);
+    return XMVectorMultiplyAdd(term, XMVectorSwizzle<XM_SWIZZLE_W, XM_SWIZZLE_W, XM_SWIZZLE_W, XM_SWIZZLE_Z>(V1), result);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     const uint32x2_t select = vget_low_u32(g_XMMaskX);
 
@@ -12542,7 +12991,7 @@ inline XMVECTOR XM_CALLCONV XMVector4LengthSq(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector4ReciprocalLengthEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -12595,7 +13044,7 @@ inline XMVECTOR XM_CALLCONV XMVector4ReciprocalLengthEst(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector4ReciprocalLength(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -12658,7 +13107,7 @@ inline XMVECTOR XM_CALLCONV XMVector4ReciprocalLength(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector4LengthEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -12715,7 +13164,7 @@ inline XMVECTOR XM_CALLCONV XMVector4LengthEst(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector4Length(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
 
@@ -12780,7 +13229,7 @@ inline XMVECTOR XM_CALLCONV XMVector4Length(FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMVector4NormalizeEst(FXMVECTOR V) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR Result;
     Result = XMVector4ReciprocalLength(V);
@@ -12855,6 +13304,12 @@ inline XMVECTOR XM_CALLCONV XMVector4Normalize(FXMVECTOR V) noexcept
     vResult.vector4_f32[3] = V.vector4_f32[3] * fLength;
     return vResult;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR lengthSq = XMVector4LengthSq(V);
+    const XMVECTOR length   = XMVectorSqrt(lengthSq);
+    const XMVECTOR result   = XMVectorDivide(V, length);
+    const XMVECTOR nonzero  = XMVectorAndInt(result, XMVectorNotEqual(length, XMVectorZero()));
+    return XMVectorSelect(nonzero, XMVectorSplatQNaN(), XMVectorEqualInt(lengthSq, XMVectorSplatInfinity()));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Dot4
     float32x4_t vTemp      = vmulq_f32(V, V);
@@ -13034,7 +13489,7 @@ inline XMVECTOR XM_CALLCONV XMVector4Refract(FXMVECTOR Incident, FXMVECTOR Norma
 
 inline XMVECTOR XM_CALLCONV XMVector4RefractV(FXMVECTOR Incident, FXMVECTOR Normal, FXMVECTOR RefractionIndex) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR       IDotN;
     XMVECTOR       R;
@@ -13142,6 +13597,8 @@ inline XMVECTOR XM_CALLCONV XMVector4Orthogonal(FXMVECTOR V) noexcept
     XMVECTORF32 Result = { { { V.vector4_f32[2], V.vector4_f32[3], -V.vector4_f32[0], -V.vector4_f32[1] } } };
     return Result.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVectorPermute<2, 3, 4, 5>(V, XMVectorNegate(V));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Negate = { { { 1.f, 1.f, -1.f, -1.f } } };
 
@@ -13209,6 +13666,11 @@ inline XMVECTOR XM_CALLCONV XMVector4Transform(FXMVECTOR V, FXMMATRIX M) noexcep
     XMVECTORF32 vResult = { { { fX, fY, fZ, fW } } };
     return vResult.v;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMVECTOR result = XMVectorMultiply(XMVectorSplatW(V), M.r[3]);
+    result          = XMVectorMultiplyAdd(XMVectorSplatZ(V), M.r[2], result);
+    result          = XMVectorMultiplyAdd(XMVectorSplatY(V), M.r[1], result);
+    return XMVectorMultiplyAdd(XMVectorSplatX(V), M.r[0], result);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL      = vget_low_f32(V);
     XMVECTOR    vResult = vmulq_lane_f32(M.r[0], VL, 0);          // X
@@ -13246,7 +13708,7 @@ _Use_decl_annotations_ inline XMFLOAT4* XM_CALLCONV XMVector4TransformStream(XMF
     assert(OutputStride >= sizeof(XMFLOAT4));
     _Analysis_assume_(OutputStride >= sizeof(XMFLOAT4));
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     auto pInputVector  = reinterpret_cast<const uint8_t*>(pInputStream);
     auto pOutputVector = reinterpret_cast<uint8_t*>(pOutputStream);

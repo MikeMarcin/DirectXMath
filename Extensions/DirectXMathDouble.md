@@ -6,15 +6,17 @@ The minimum language standard is C++11.
 
 ## Configuration and ABI
 
-The double backend follows the float configuration: AArch64 uses two NEON
-registers, AVX uses one 256-bit register, and other targets use scalar doubles.
+The double backend follows the float configuration. AArch64 uses two NEON
+registers, native WebAssembly SIMD128 uses two 128-bit vectors, and AVX uses
+one 256-bit register. Other targets use scalar doubles.
 AVX2 and FMA are enabled only when enabled for float. Defining
 `_XM_DOUBLE_NO_INTRINSICS_` selects scalar doubles while retaining the float SIMD
 backend. `_XM_NO_INTRINSICS_` selects scalar implementations for both APIs.
 `_XM_DOUBLE_NO_XMDVECTOR_OVERLOADS_` disables the double vector operators; the
 float `_XM_NO_XMVECTOR_OVERLOADS_` switch also disables them.
 
-`XMDVECTOR` is 32 bytes with alignment 8, 16, or 32 for scalar, NEON, or AVX.
+`XMDVECTOR` is 32 bytes and aligned to 8 bytes for scalar, 16 for NEON or
+WebAssembly SIMD128, and 32 for AVX.
 `XMDMATRIX` is 128 bytes with the same alignment as `XMDVECTOR`. Do not exchange
 these types across translation units built with different backend flags. Use
 `XMDOUBLE*` storage types for persistent data or interfaces. The `A` storage
@@ -29,6 +31,11 @@ selected in its translation unit. An AVX build checks CPU features and OS suppor
 for saving YMM state. A baseline build selects scalar doubles on x86 and returns
 true. Applications dispatching to separately compiled AVX code must check its
 required features and OS state in their baseline entry point before calling it.
+
+For WebAssembly, use `-msimd128` to select native SIMD in both headers.
+An Emscripten build with `-msimd128 -mavx` instead uses AVX compatibility
+intrinsics. Both modes require SIMD128 in the runtime. WebAssembly validates
+the module before execution, so `XMDVerifyCPUSupport` returns true.
 
 ## Numerical behavior
 
@@ -56,11 +63,11 @@ required features and OS state in their baseline entry point before calling it.
   backends. Three-component dot products use `(x + y) + z` after multiplying each
   component, matching the float association.
 - AVX `Min` and `Max` select their second operand for unordered comparisons;
-  NEON minimum/maximum propagate NaN. AVX `Saturate(NaN)` is zero, matching float
-  SSE, while scalar and NEON saturation propagate NaN. Consequently degenerate
+  NEON and WebAssembly SIMD128 propagate NaN. AVX `Saturate(NaN)` is zero, matching float
+  SSE, while scalar, NEON and WebAssembly SIMD128 saturation propagate NaN. Consequently degenerate
   Fresnel inputs and NaN color channels can also differ between backends.
 - Signed integer conversions return zero for NaN on NEON and `INT64_MIN` on
-  scalar/AVX. Finite overflow is saturated. Signed zero and NaN payload behavior
+  scalar, AVX and WebAssembly SIMD128. Finite overflow is saturated. Signed zero and NaN payload behavior
   of arithmetic is backend-dependent; integer loads, stores, selects, swizzles,
   and permutes preserve bits. `Sin(-0)` preserves the sign in the built-in path.
 - `XMDScalarModAngle` returns angles strictly between `-pi` and `pi` unchanged,

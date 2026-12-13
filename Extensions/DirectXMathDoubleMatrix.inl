@@ -29,7 +29,8 @@
 // Return true if any entry in the matrix is NaN
 inline bool XM_CALLCONV XMDMatrixIsNaN(FXMDMATRIX M) noexcept
 {
-#if defined(_XM_DOUBLE_NO_INTRINSICS_) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__)
+#if defined(_XM_DOUBLE_NO_INTRINSICS_) || defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_) \
+    || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__)
     return XMDVector4IsNaN(M.r[0]) || XMDVector4IsNaN(M.r[1]) || XMDVector4IsNaN(M.r[2]) || XMDVector4IsNaN(M.r[3]);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     // FMIN propagates a NaN from either input. Reduce all eight halves first.
@@ -120,6 +121,11 @@ inline XMDMATRIX XM_CALLCONV XMDMatrixMultiply(FXMDMATRIX M1, CXMDMATRIX M2) noe
     mResult.m[3][2] = (M2.m[0][2] * x) + (M2.m[1][2] * y) + (M2.m[2][2] * z) + (M2.m[3][2] * w);
     mResult.m[3][3] = (M2.m[0][3] * x) + (M2.m[1][3] * y) + (M2.m[2][3] * z) + (M2.m[3][3] * w);
     return mResult;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDMATRIX{ XMDVector4Transform(M1.r[0], M2),
+        XMDVector4Transform(M1.r[1], M2),
+        XMDVector4Transform(M1.r[2], M2),
+        XMDVector4Transform(M1.r[3], M2) };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     XMDMATRIX   mResult;
     float64x2_t VL = M1.r[0].val[0];
@@ -261,6 +267,8 @@ inline XMDMATRIX XM_CALLCONV XMDMatrixMultiplyTranspose(FXMDMATRIX M1, CXMDMATRI
     mResult.m[3][2] = (M1.m[2][0] * x) + (M1.m[2][1] * y) + (M1.m[2][2] * z) + (M1.m[2][3] * w);
     mResult.m[3][3] = (M1.m[3][0] * x) + (M1.m[3][1] * y) + (M1.m[3][2] * z) + (M1.m[3][3] * w);
     return mResult;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDMatrixTranspose(XMDMatrixMultiply(M1, M2));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     float64x2_t VL = M1.r[0].val[0];
     float64x2_t VH = M1.r[0].val[1];
@@ -401,6 +409,12 @@ inline XMDMATRIX XM_CALLCONV XMDMatrixTranspose(FXMDMATRIX M) noexcept
     MT.r[2] = XMDVectorMergeXY(P.r[2], P.r[3]); // m02m12m22m32
     MT.r[3] = XMDVectorMergeZW(P.r[2], P.r[3]); // m03m13m23m33
     return MT;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const XMDVECTOR a = XMDVectorMergeXY(M.r[0], M.r[2]);
+    const XMDVECTOR b = XMDVectorMergeXY(M.r[1], M.r[3]);
+    const XMDVECTOR c = XMDVectorMergeZW(M.r[0], M.r[2]);
+    const XMDVECTOR d = XMDVectorMergeZW(M.r[1], M.r[3]);
+    return XMDMATRIX{ XMDVectorMergeXY(a, b), XMDVectorMergeZW(a, b), XMDVectorMergeXY(c, d), XMDVectorMergeZW(c, d) };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDMATRIX{ XMDVECTOR{ { vzip1q_f64(M.r[0].val[0], M.r[1].val[0]), vzip1q_f64(M.r[2].val[0], M.r[3].val[0]) } },
         XMDVECTOR{ { vzip2q_f64(M.r[0].val[0], M.r[1].val[0]), vzip2q_f64(M.r[2].val[0], M.r[3].val[0]) } },
@@ -823,6 +837,8 @@ inline XMDMATRIX XM_CALLCONV XMDMatrixTranslationFromVector(FXMDVECTOR Offset) n
     M.m[3][3] = 1.0;
     return M;
 
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDMatrixTranslation(XMDVectorGetX(Offset), XMDVectorGetY(Offset), XMDVectorGetZ(Offset));
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_) || defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     XMDMATRIX M;
     M.r[0] = g_XMDIdentityR0.v;
@@ -873,6 +889,8 @@ inline XMDMATRIX XM_CALLCONV XMDMatrixScalingFromVector(FXMDVECTOR Scale) noexce
     M.m[3][3] = 1.0;
     return M;
 
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDMatrixScaling(XMDVectorGetX(Scale), XMDVectorGetY(Scale), XMDVectorGetZ(Scale));
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_) || defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     XMDMATRIX M;
     M.r[0] = XMDVectorAndInt(Scale, g_XMDMaskX.v);

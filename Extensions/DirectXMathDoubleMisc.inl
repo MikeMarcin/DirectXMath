@@ -689,6 +689,10 @@ inline XMDVECTOR XM_CALLCONV XMDPlaneNormalize(FXMDVECTOR P) noexcept
         { { P.vector4_f64[0] * fLengthSq, P.vector4_f64[1] * fLengthSq, P.vector4_f64[2] * fLengthSq, P.vector4_f64[3] * fLengthSq } }
     };
     return vResult.v;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const XMDVECTOR lengthSq = XMDVector3LengthSq(P);
+    const XMDVECTOR result   = XMDVectorDivide(P, XMDVectorSqrt(lengthSq));
+    return XMDVectorAndCInt(result, XMDVectorEqualInt(lengthSq, XMDVectorSplatInfinity()));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     XMDVECTOR vLength = XMDVector3ReciprocalLength(P);
     return XMDVectorMultiply(P, vLength);
@@ -1410,7 +1414,10 @@ inline XMDVECTOR XM_CALLCONV XMDColorSRGBToRGB(FXMDVECTOR srgb) noexcept
 
 inline bool XMDVerifyCPUSupport() noexcept
 {
-#if defined(_XM_DOUBLE_AVX_INTRINSICS_)
+#if defined(__wasm__)
+    // The WebAssembly runtime validates required features before execution.
+    return true;
+#elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
 #if defined(_MSC_VER)
     int cpuInfo[4] = { 0, 0, 0, 0 };
     __cpuid(cpuInfo, 0);

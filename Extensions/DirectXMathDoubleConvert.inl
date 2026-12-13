@@ -24,6 +24,9 @@ inline XMDVECTOR XM_CALLCONV XMDConvertVectorFloatToDouble(FXMVECTOR VFloat) noe
         static_cast<double>(XMVectorGetY(VFloat)),
         static_cast<double>(XMVectorGetZ(VFloat)),
         static_cast<double>(XMVectorGetW(VFloat)));
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const v128_t high = wasm_i32x4_shuffle(VFloat, VFloat, 2, 3, 2, 3);
+    return XMDVECTOR{ { wasm_f64x2_promote_low_f32x4(VFloat), wasm_f64x2_promote_low_f32x4(high) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vcvt_f64_f32(vget_low_f32(VFloat)), vcvt_f64_f32(vget_high_f32(VFloat)) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -40,6 +43,10 @@ inline XMVECTOR XM_CALLCONV XMConvertVectorDoubleToFloat(FXMDVECTOR VDouble) noe
         static_cast<float>(XMDVectorGetY(VDouble)),
         static_cast<float>(XMDVectorGetZ(VDouble)),
         static_cast<float>(XMDVectorGetW(VDouble)));
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const v128_t low  = wasm_f32x4_demote_f64x2_zero(VDouble.val[0]);
+    const v128_t high = wasm_f32x4_demote_f64x2_zero(VDouble.val[1]);
+    return wasm_i32x4_shuffle(low, high, 0, 1, 4, 5);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return vcombine_f32(vcvt_f32_f64(VDouble.val[0]), vcvt_f32_f64(VDouble.val[1]));
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -189,6 +196,12 @@ inline XMDVECTOR XM_CALLCONV XMDConvertVectorIntToDouble(FXMDVECTOR VInt, uint32
         Result.vector4_f64[ElementIndex] = static_cast<double>(iTemp) * dScale;
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const XMDVECTOR value = XMDVectorSet(static_cast<double>(static_cast<int64_t>(XMDVectorGetIntX(VInt))),
+        static_cast<double>(static_cast<int64_t>(XMDVectorGetIntY(VInt))),
+        static_cast<double>(static_cast<int64_t>(XMDVectorGetIntZ(VInt))),
+        static_cast<double>(static_cast<int64_t>(XMDVectorGetIntW(VInt))));
+    return XMDVectorScale(value, dScale);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     float64x2_t vResultLow  = vcvtq_f64_s64(vreinterpretq_s64_f64(VInt.val[0]));
     float64x2_t vResultHigh = vcvtq_f64_s64(vreinterpretq_s64_f64(VInt.val[1]));
@@ -217,6 +230,12 @@ inline XMDVECTOR XM_CALLCONV XMDConvertVectorDoubleToInt(FXMDVECTOR VDouble, uin
         Result.vector4_u64[ElementIndex] = static_cast<uint64_t>(iResult);
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const XMDVECTOR value = XMDVectorScale(VDouble, dScale);
+    return XMDVectorSetInt(static_cast<uint64_t>(MathInternal::truncate_s64_scalar(XMDVectorGetX(value))),
+        static_cast<uint64_t>(MathInternal::truncate_s64_scalar(XMDVectorGetY(value))),
+        static_cast<uint64_t>(MathInternal::truncate_s64_scalar(XMDVectorGetZ(value))),
+        static_cast<uint64_t>(MathInternal::truncate_s64_scalar(XMDVectorGetW(value))));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     float64x2_t vScale      = vdupq_n_f64(dScale);
     float64x2_t vResultLow  = vmulq_f64(VDouble.val[0], vScale);
@@ -252,6 +271,12 @@ inline XMDVECTOR XM_CALLCONV XMDConvertVectorUIntToDouble(FXMDVECTOR VUInt, uint
         Result.vector4_f64[ElementIndex] = static_cast<double>(VUInt.vector4_u64[ElementIndex]) * dScale;
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const XMDVECTOR value = XMDVectorSet(static_cast<double>(XMDVectorGetIntX(VUInt)),
+        static_cast<double>(XMDVectorGetIntY(VUInt)),
+        static_cast<double>(XMDVectorGetIntZ(VUInt)),
+        static_cast<double>(XMDVectorGetIntW(VUInt)));
+    return XMDVectorScale(value, dScale);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     float64x2_t vResultLow  = vcvtq_f64_u64(vreinterpretq_u64_f64(VUInt.val[0]));
     float64x2_t vResultHigh = vcvtq_f64_u64(vreinterpretq_u64_f64(VUInt.val[1]));
@@ -280,6 +305,12 @@ inline XMDVECTOR XM_CALLCONV XMDConvertVectorDoubleToUInt(FXMDVECTOR VDouble, ui
         Result.vector4_u64[ElementIndex] = uResult;
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const XMDVECTOR value = XMDVectorScale(VDouble, dScale);
+    return XMDVectorSetInt(MathInternal::truncate_u64_scalar(XMDVectorGetX(value)),
+        MathInternal::truncate_u64_scalar(XMDVectorGetY(value)),
+        MathInternal::truncate_u64_scalar(XMDVectorGetZ(value)),
+        MathInternal::truncate_u64_scalar(XMDVectorGetW(value)));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     float64x2_t vScale      = vdupq_n_f64(dScale);
     float64x2_t vResultLow  = vmulq_f64(VDouble.val[0], vScale);
@@ -331,6 +362,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadLongLong(const uint64
     V.vector4_u64[2] = 0;
     V.vector4_u64[3] = 0;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load64_zero(pSource), wasm_i64x2_splat(0) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     const uint64x2_t low = vld1q_lane_u64(pSource, vdupq_n_u64(0), 0);
     return XMDVECTOR{ { vreinterpretq_f64_u64(low), vdupq_n_f64(0.0) } };
@@ -351,6 +384,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadDouble(const double* 
     V.vector4_f64[2] = 0.;
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load64_zero(pSource), wasm_i64x2_splat(0) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vld1q_lane_f64(pSource, vdupq_n_f64(0.0), 0), vdupq_n_f64(0.0) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -370,6 +405,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadLongLong2(const uint6
     V.vector4_u64[2] = 0;
     V.vector4_u64[3] = 0;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load(pSource), wasm_i64x2_splat(0) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vreinterpretq_f64_u64(vld1q_u64(pSource)), vdupq_n_f64(0.0) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -390,6 +427,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadLongLong2A(const uint
     V.vector4_u64[2] = 0;
     V.vector4_u64[3] = 0;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDLoadLongLong2(pSource);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vreinterpretq_f64_u64(vld1q_u64(pSource)), vdupq_n_f64(0.0) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -409,6 +448,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadDouble2(const XMDOUBL
     V.vector4_f64[2] = 0.;
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load(pSource), wasm_i64x2_splat(0) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vld1q_f64(&pSource->x), vdupq_n_f64(0.0) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -429,6 +470,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadDouble2A(const XMDOUB
     V.vector4_f64[2] = 0.;
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDLoadDouble2(pSource);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vld1q_f64(&pSource->x), vdupq_n_f64(0.0) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -448,6 +491,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadSLongLong2(const XMLO
     V.vector4_f64[2] = 0.;
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVectorSet(static_cast<double>(pSource->x), static_cast<double>(pSource->y), 0.0, 0.0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     int64x2_t x = vld1q_s64(reinterpret_cast<const int64_t*>(pSource));
     return XMDVECTOR{ { vcvtq_f64_s64(x), vdupq_n_f64(0.0) } };
@@ -470,6 +515,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadULongLong2(const XMUL
     V.vector4_f64[2] = 0.;
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVectorSet(static_cast<double>(pSource->x), static_cast<double>(pSource->y), 0.0, 0.0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     uint64x2_t x = vld1q_u64(reinterpret_cast<const uint64_t*>(pSource));
     return XMDVECTOR{ { vcvtq_f64_u64(x), vdupq_n_f64(0.0) } };
@@ -492,6 +539,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadLongLong3(const uint6
     V.vector4_u64[2] = pSource[2];
     V.vector4_u64[3] = 0;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load(pSource), wasm_v128_load64_zero(pSource + 2) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     const uint64x2_t high = vld1q_lane_u64(pSource + 2, vdupq_n_u64(0), 0);
     return XMDVECTOR{ { vreinterpretq_f64_u64(vld1q_u64(pSource)), vreinterpretq_f64_u64(high) } };
@@ -514,6 +563,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadLongLong3A(const uint
     V.vector4_u64[2] = pSource[2];
     V.vector4_u64[3] = 0;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDLoadLongLong3(pSource);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     const uint64x2_t high = vld1q_lane_u64(pSource + 2, vdupq_n_u64(0), 0);
     return XMDVECTOR{ { vreinterpretq_f64_u64(vld1q_u64(pSource)), vreinterpretq_f64_u64(high) } };
@@ -535,6 +586,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadDouble3(const XMDOUBL
     V.vector4_f64[2] = pSource->z;
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load(pSource), wasm_v128_load64_zero(&pSource->z) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vld1q_f64(&pSource->x), vld1q_lane_f64(&pSource->z, vdupq_n_f64(0.0), 0) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -556,6 +609,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadDouble3A(const XMDOUB
     V.vector4_f64[2] = pSource->z;
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDLoadDouble3(pSource);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     // Reads an extra element which is zero'd
     float64x2_t zw = vld1q_f64(&pSource->z);
@@ -578,6 +633,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadSLongLong3(const XMLO
     V.vector4_f64[2] = static_cast<double>(pSource->z);
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVectorSet(static_cast<double>(pSource->x), static_cast<double>(pSource->y), static_cast<double>(pSource->z), 0.0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     int64x2_t x = vld1q_s64(reinterpret_cast<const int64_t*>(pSource));
     int64x2_t z = vld1q_lane_s64(&pSource->z, vdupq_n_s64(0), 0);
@@ -602,6 +659,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadULongLong3(const XMUL
     V.vector4_f64[2] = static_cast<double>(pSource->z);
     V.vector4_f64[3] = 0.;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVectorSet(static_cast<double>(pSource->x), static_cast<double>(pSource->y), static_cast<double>(pSource->z), 0.0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     uint64x2_t x = vld1q_u64(reinterpret_cast<const uint64_t*>(pSource));
     uint64x2_t z = vld1q_lane_u64(&pSource->z, vdupq_n_u64(0), 0);
@@ -627,6 +686,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadLongLong4(const uint6
     V.vector4_u64[2] = pSource[2];
     V.vector4_u64[3] = pSource[3];
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load(pSource), wasm_v128_load(pSource + 2) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vreinterpretq_f64_u64(vld1q_u64(pSource)), vreinterpretq_f64_u64(vld1q_u64(pSource + 2)) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -646,6 +707,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadLongLong4A(const uint
     V.vector4_u64[2] = pSource[2];
     V.vector4_u64[3] = pSource[3];
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDLoadLongLong4(pSource);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vreinterpretq_f64_u64(vld1q_u64(pSource)), vreinterpretq_f64_u64(vld1q_u64(pSource + 2)) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -664,6 +727,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadDouble4(const XMDOUBL
     V.vector4_f64[2] = pSource->z;
     V.vector4_f64[3] = pSource->w;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVECTOR{ { wasm_v128_load(pSource), wasm_v128_load(&pSource->z) } };
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vld1q_f64(&pSource->x), vld1q_f64(&pSource->z) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -683,6 +748,8 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadDouble4A(const XMDOUB
     V.vector4_f64[2] = pSource->z;
     V.vector4_f64[3] = pSource->w;
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDLoadDouble4(pSource);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     return XMDVECTOR{ { vld1q_f64(&pSource->x), vld1q_f64(&pSource->z) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -701,6 +768,11 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadSLongLong4(const XMLO
     V.vector4_f64[2] = static_cast<double>(pSource->z);
     V.vector4_f64[3] = static_cast<double>(pSource->w);
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVectorSet(static_cast<double>(pSource->x),
+        static_cast<double>(pSource->y),
+        static_cast<double>(pSource->z),
+        static_cast<double>(pSource->w));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     int64x2_t x = vld1q_s64(reinterpret_cast<const int64_t*>(pSource));
     int64x2_t z = vld1q_s64(reinterpret_cast<const int64_t*>(pSource) + 2);
@@ -723,6 +795,11 @@ _Use_decl_annotations_ inline XMDVECTOR XM_CALLCONV XMDLoadULongLong4(const XMUL
     V.vector4_f64[2] = static_cast<double>(pSource->z);
     V.vector4_f64[3] = static_cast<double>(pSource->w);
     return V;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    return XMDVectorSet(static_cast<double>(pSource->x),
+        static_cast<double>(pSource->y),
+        static_cast<double>(pSource->z),
+        static_cast<double>(pSource->w));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     uint64x2_t x = vld1q_u64(reinterpret_cast<const uint64_t*>(pSource));
     uint64x2_t z = vld1q_u64(reinterpret_cast<const uint64_t*>(pSource) + 2);
@@ -758,6 +835,13 @@ _Use_decl_annotations_ inline XMDMATRIX XM_CALLCONV XMDLoadDouble3x3(const XMDOU
     M.r[3].vector4_f64[1] = 0.0;
     M.r[3].vector4_f64[2] = 0.0;
     M.r[3].vector4_f64[3] = 1.0;
+    return M;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDMATRIX M;
+    M.r[0] = XMDVECTOR{ { wasm_v128_load(pSource->m[0]), wasm_v128_load64_zero(&pSource->m[0][2]) } };
+    M.r[1] = XMDVECTOR{ { wasm_v128_load(pSource->m[1]), wasm_v128_load64_zero(&pSource->m[1][2]) } };
+    M.r[2] = XMDVECTOR{ { wasm_v128_load(pSource->m[2]), wasm_v128_load64_zero(&pSource->m[2][2]) } };
+    M.r[3] = XMDVectorSet(0.0, 0.0, 0.0, 1.0);
     return M;
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     XMDMATRIX M;
@@ -801,6 +885,13 @@ _Use_decl_annotations_ inline XMDMATRIX XM_CALLCONV XMDLoadDouble4x3(const XMDOU
     M.r[3].vector4_f64[1] = pSource->m[3][1];
     M.r[3].vector4_f64[2] = pSource->m[3][2];
     M.r[3].vector4_f64[3] = 1.0;
+    return M;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDMATRIX M;
+    M.r[0] = XMDVECTOR{ { wasm_v128_load(pSource->m[0]), wasm_v128_load64_zero(&pSource->m[0][2]) } };
+    M.r[1] = XMDVECTOR{ { wasm_v128_load(pSource->m[1]), wasm_v128_load64_zero(&pSource->m[1][2]) } };
+    M.r[2] = XMDVECTOR{ { wasm_v128_load(pSource->m[2]), wasm_v128_load64_zero(&pSource->m[2][2]) } };
+    M.r[3] = XMDVectorSetW(XMDVECTOR{ { wasm_v128_load(pSource->m[3]), wasm_v128_load64_zero(&pSource->m[3][2]) } }, 1.0);
     return M;
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     XMDMATRIX M;
@@ -855,6 +946,13 @@ _Use_decl_annotations_ inline XMDMATRIX XM_CALLCONV XMDLoadDouble3x4(const XMDOU
     M.r[3].vector4_f64[2] = pSource->m[2][3];
     M.r[3].vector4_f64[3] = 1.0;
     return M;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDMATRIX M;
+    M.r[0] = XMDVECTOR{ { wasm_v128_load(pSource->m[0]), wasm_v128_load(&pSource->m[0][2]) } };
+    M.r[1] = XMDVECTOR{ { wasm_v128_load(pSource->m[1]), wasm_v128_load(&pSource->m[1][2]) } };
+    M.r[2] = XMDVECTOR{ { wasm_v128_load(pSource->m[2]), wasm_v128_load(&pSource->m[2][2]) } };
+    M.r[3] = XMDVectorSet(0.0, 0.0, 0.0, 1.0);
+    return XMDMatrixTranspose(M);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     float64x2_t a0 = vld1q_f64(&pSource->_11);
     float64x2_t a1 = vld1q_f64(&pSource->_13);
@@ -962,6 +1060,13 @@ _Use_decl_annotations_ inline XMDMATRIX XM_CALLCONV XMDLoadDouble4x4(const XMDOU
     M.r[3].vector4_f64[2] = pSource->m[3][2];
     M.r[3].vector4_f64[3] = pSource->m[3][3];
     return M;
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDMATRIX M;
+    M.r[0] = XMDVECTOR{ { wasm_v128_load(pSource->m[0]), wasm_v128_load(&pSource->m[0][2]) } };
+    M.r[1] = XMDVECTOR{ { wasm_v128_load(pSource->m[1]), wasm_v128_load(&pSource->m[1][2]) } };
+    M.r[2] = XMDVECTOR{ { wasm_v128_load(pSource->m[2]), wasm_v128_load(&pSource->m[2][2]) } };
+    M.r[3] = XMDVECTOR{ { wasm_v128_load(pSource->m[3]), wasm_v128_load(&pSource->m[3][2]) } };
+    return M;
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     XMDMATRIX M;
     M.r[0] = XMDVECTOR{ { vld1q_f64(&pSource->_11), vld1q_f64(&pSource->_13) } };
@@ -1006,6 +1111,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreLongLong(uint64_t* pDesti
     assert(pDestination);
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     *pDestination = XMDVectorGetIntX(V);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination, V.val[0], 0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_lane_u64(pDestination, vreinterpretq_u64_f64(V.val[0]), 0);
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -1019,6 +1126,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble(double* pDestinati
     assert(pDestination);
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     *pDestination = XMDVectorGetX(V);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination, V.val[0], 0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_lane_f64(pDestination, V.val[0], 0);
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -1033,6 +1142,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreLongLong2(uint64_t* pDest
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     pDestination[0] = V.vector4_u64[0];
     pDestination[1] = V.vector4_u64[1];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V.val[0]);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_u64(pDestination, vreinterpretq_u64_f64(V.val[0]));
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -1048,6 +1159,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreLongLong2A(uint64_t* pDes
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     pDestination[0] = V.vector4_u64[0];
     pDestination[1] = V.vector4_u64[1];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDStoreLongLong2(pDestination, V);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_u64(pDestination, vreinterpretq_u64_f64(V.val[0]));
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -1062,6 +1175,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble2(XMDOUBLE2* pDesti
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     pDestination->x = V.vector4_f64[0];
     pDestination->y = V.vector4_f64[1];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V.val[0]);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->x, V.val[0]);
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -1077,6 +1192,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble2A(XMDOUBLE2A* pDes
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     pDestination->x = V.vector4_f64[0];
     pDestination->y = V.vector4_f64[1];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDStoreDouble2(pDestination, V);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->x, V.val[0]);
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -1091,6 +1208,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreSLongLong2(XMLONGLONG2* p
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     pDestination->x = MathInternal::truncate_s64_scalar(V.vector4_f64[0]);
     pDestination->y = MathInternal::truncate_s64_scalar(V.vector4_f64[1]);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    pDestination->x = MathInternal::truncate_s64_scalar(XMDVectorGetX(V));
+    pDestination->y = MathInternal::truncate_s64_scalar(XMDVectorGetY(V));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     int64x2_t iv = vcvtq_s64_f64(V.val[0]);
     vst1q_s64(reinterpret_cast<int64_t*>(pDestination), iv);
@@ -1107,6 +1227,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreULongLong2(XMULONGLONG2* 
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
     pDestination->x = MathInternal::truncate_u64_scalar(V.vector4_f64[0]);
     pDestination->y = MathInternal::truncate_u64_scalar(V.vector4_f64[1]);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    pDestination->x = MathInternal::truncate_u64_scalar(XMDVectorGetX(V));
+    pDestination->y = MathInternal::truncate_u64_scalar(XMDVectorGetY(V));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     uint64x2_t iv = vcvtq_u64_f64(V.val[0]);
     vst1q_u64(reinterpret_cast<uint64_t*>(pDestination), iv);
@@ -1124,6 +1247,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreLongLong3(uint64_t* pDest
     pDestination[0] = V.vector4_u64[0];
     pDestination[1] = V.vector4_u64[1];
     pDestination[2] = V.vector4_u64[2];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V.val[0]);
+    wasm_v128_store64_lane(pDestination + 2, V.val[1], 0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_u64(pDestination, vreinterpretq_u64_f64(V.val[0]));
     vst1q_lane_u64(pDestination + 2, vreinterpretq_u64_f64(V.val[1]), 0);
@@ -1142,6 +1268,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreLongLong3A(uint64_t* pDes
     pDestination[0] = V.vector4_u64[0];
     pDestination[1] = V.vector4_u64[1];
     pDestination[2] = V.vector4_u64[2];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDStoreLongLong3(pDestination, V);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_u64(pDestination, vreinterpretq_u64_f64(V.val[0]));
     vst1q_lane_u64(pDestination + 2, vreinterpretq_u64_f64(V.val[1]), 0);
@@ -1159,6 +1287,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble3(XMDOUBLE3* pDesti
     pDestination->x = V.vector4_f64[0];
     pDestination->y = V.vector4_f64[1];
     pDestination->z = V.vector4_f64[2];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V.val[0]);
+    wasm_v128_store64_lane(&pDestination->z, V.val[1], 0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->x, V.val[0]);
     vst1q_lane_f64(&pDestination->z, V.val[1], 0);
@@ -1177,6 +1308,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble3A(XMDOUBLE3A* pDes
     pDestination->x = V.vector4_f64[0];
     pDestination->y = V.vector4_f64[1];
     pDestination->z = V.vector4_f64[2];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDStoreDouble3(pDestination, V);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->x, V.val[0]);
     vst1q_lane_f64(&pDestination->z, V.val[1], 0);
@@ -1194,6 +1327,10 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreSLongLong3(XMLONGLONG3* p
     pDestination->x = MathInternal::truncate_s64_scalar(V.vector4_f64[0]);
     pDestination->y = MathInternal::truncate_s64_scalar(V.vector4_f64[1]);
     pDestination->z = MathInternal::truncate_s64_scalar(V.vector4_f64[2]);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    pDestination->x = MathInternal::truncate_s64_scalar(XMDVectorGetX(V));
+    pDestination->y = MathInternal::truncate_s64_scalar(XMDVectorGetY(V));
+    pDestination->z = MathInternal::truncate_s64_scalar(XMDVectorGetZ(V));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     int64x2_t iv = vcvtq_s64_f64(V.val[0]);
     vst1q_s64(reinterpret_cast<int64_t*>(pDestination), iv);
@@ -1213,6 +1350,10 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreULongLong3(XMULONGLONG3* 
     pDestination->x = MathInternal::truncate_u64_scalar(V.vector4_f64[0]);
     pDestination->y = MathInternal::truncate_u64_scalar(V.vector4_f64[1]);
     pDestination->z = MathInternal::truncate_u64_scalar(V.vector4_f64[2]);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    pDestination->x = MathInternal::truncate_u64_scalar(XMDVectorGetX(V));
+    pDestination->y = MathInternal::truncate_u64_scalar(XMDVectorGetY(V));
+    pDestination->z = MathInternal::truncate_u64_scalar(XMDVectorGetZ(V));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     uint64x2_t iv = vcvtq_u64_f64(V.val[0]);
     vst1q_u64(reinterpret_cast<uint64_t*>(pDestination), iv);
@@ -1233,6 +1374,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreLongLong4(uint64_t* pDest
     pDestination[1] = V.vector4_u64[1];
     pDestination[2] = V.vector4_u64[2];
     pDestination[3] = V.vector4_u64[3];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V.val[0]);
+    wasm_v128_store(pDestination + 2, V.val[1]);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_u64(pDestination, vreinterpretq_u64_f64(V.val[0]));
     vst1q_u64(pDestination + 2, vreinterpretq_u64_f64(V.val[1]));
@@ -1251,6 +1395,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreLongLong4A(uint64_t* pDes
     pDestination[1] = V.vector4_u64[1];
     pDestination[2] = V.vector4_u64[2];
     pDestination[3] = V.vector4_u64[3];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDStoreLongLong4(pDestination, V);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_u64(pDestination, vreinterpretq_u64_f64(V.val[0]));
     vst1q_u64(pDestination + 2, vreinterpretq_u64_f64(V.val[1]));
@@ -1268,6 +1414,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble4(XMDOUBLE4* pDesti
     pDestination->y = V.vector4_f64[1];
     pDestination->z = V.vector4_f64[2];
     pDestination->w = V.vector4_f64[3];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V.val[0]);
+    wasm_v128_store(&pDestination->z, V.val[1]);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->x, V.val[0]);
     vst1q_f64(&pDestination->z, V.val[1]);
@@ -1286,6 +1435,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble4A(XMDOUBLE4A* pDes
     pDestination->y = V.vector4_f64[1];
     pDestination->z = V.vector4_f64[2];
     pDestination->w = V.vector4_f64[3];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    XMDStoreDouble4(pDestination, V);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->x, V.val[0]);
     vst1q_f64(&pDestination->z, V.val[1]);
@@ -1303,6 +1454,11 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreSLongLong4(XMLONGLONG4* p
     pDestination->y = MathInternal::truncate_s64_scalar(V.vector4_f64[1]);
     pDestination->z = MathInternal::truncate_s64_scalar(V.vector4_f64[2]);
     pDestination->w = MathInternal::truncate_s64_scalar(V.vector4_f64[3]);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    pDestination->x = MathInternal::truncate_s64_scalar(XMDVectorGetX(V));
+    pDestination->y = MathInternal::truncate_s64_scalar(XMDVectorGetY(V));
+    pDestination->z = MathInternal::truncate_s64_scalar(XMDVectorGetZ(V));
+    pDestination->w = MathInternal::truncate_s64_scalar(XMDVectorGetW(V));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     int64x2_t ivLow  = vcvtq_s64_f64(V.val[0]);
     int64x2_t ivHigh = vcvtq_s64_f64(V.val[1]);
@@ -1330,6 +1486,11 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreULongLong4(XMULONGLONG4* 
     pDestination->y = MathInternal::truncate_u64_scalar(V.vector4_f64[1]);
     pDestination->z = MathInternal::truncate_u64_scalar(V.vector4_f64[2]);
     pDestination->w = MathInternal::truncate_u64_scalar(V.vector4_f64[3]);
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    pDestination->x = MathInternal::truncate_u64_scalar(XMDVectorGetX(V));
+    pDestination->y = MathInternal::truncate_u64_scalar(XMDVectorGetY(V));
+    pDestination->z = MathInternal::truncate_u64_scalar(XMDVectorGetZ(V));
+    pDestination->w = MathInternal::truncate_u64_scalar(XMDVectorGetW(V));
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     uint64x2_t ivLow  = vcvtq_u64_f64(V.val[0]);
     uint64x2_t ivHigh = vcvtq_u64_f64(V.val[1]);
@@ -1373,6 +1534,13 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble3x3(XMDOUBLE3X3* pD
     pDestination->m[2][0] = M.r[2].vector4_f64[0];
     pDestination->m[2][1] = M.r[2].vector4_f64[1];
     pDestination->m[2][2] = M.r[2].vector4_f64[2];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination->m[0], M.r[0].val[0]);
+    wasm_v128_store64_lane(&pDestination->m[0][2], M.r[0].val[1], 0);
+    wasm_v128_store(pDestination->m[1], M.r[1].val[0]);
+    wasm_v128_store64_lane(&pDestination->m[1][2], M.r[1].val[1], 0);
+    wasm_v128_store(pDestination->m[2], M.r[2].val[0]);
+    wasm_v128_store64_lane(&pDestination->m[2][2], M.r[2].val[1], 0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->m[0][0], M.r[0].val[0]);
     vst1_f64(&pDestination->m[0][2], vget_low_f64(M.r[0].val[1]));
@@ -1408,6 +1576,15 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble4x3(XMDOUBLE4X3* pD
     pDestination->m[3][0] = M.r[3].vector4_f64[0];
     pDestination->m[3][1] = M.r[3].vector4_f64[1];
     pDestination->m[3][2] = M.r[3].vector4_f64[2];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination->m[0], M.r[0].val[0]);
+    wasm_v128_store64_lane(&pDestination->m[0][2], M.r[0].val[1], 0);
+    wasm_v128_store(pDestination->m[1], M.r[1].val[0]);
+    wasm_v128_store64_lane(&pDestination->m[1][2], M.r[1].val[1], 0);
+    wasm_v128_store(pDestination->m[2], M.r[2].val[0]);
+    wasm_v128_store64_lane(&pDestination->m[2][2], M.r[2].val[1], 0);
+    wasm_v128_store(pDestination->m[3], M.r[3].val[0]);
+    wasm_v128_store64_lane(&pDestination->m[3][2], M.r[3].val[1], 0);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->m[0][0], M.r[0].val[0]);
     vst1_f64(&pDestination->m[0][2], vget_low_f64(M.r[0].val[1]));
@@ -1453,6 +1630,14 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble3x4(XMDOUBLE3X4* pD
     pDestination->m[2][1] = M.r[1].vector4_f64[2];
     pDestination->m[2][2] = M.r[2].vector4_f64[2];
     pDestination->m[2][3] = M.r[3].vector4_f64[2];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    const XMDMATRIX transpose = XMDMatrixTranspose(M);
+    wasm_v128_store(pDestination->m[0], transpose.r[0].val[0]);
+    wasm_v128_store(&pDestination->m[0][2], transpose.r[0].val[1]);
+    wasm_v128_store(pDestination->m[1], transpose.r[1].val[0]);
+    wasm_v128_store(&pDestination->m[1][2], transpose.r[1].val[1]);
+    wasm_v128_store(pDestination->m[2], transpose.r[2].val[0]);
+    wasm_v128_store(&pDestination->m[2][2], transpose.r[2].val[1]);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->m[0][0], vzip1q_f64(M.r[0].val[0], M.r[1].val[0]));
     vst1q_f64(&pDestination->m[0][2], vzip1q_f64(M.r[2].val[0], M.r[3].val[0]));
@@ -1537,6 +1722,15 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMDStoreDouble4x4(XMDOUBLE4X4* pD
     pDestination->m[3][1] = M.r[3].vector4_f64[1];
     pDestination->m[3][2] = M.r[3].vector4_f64[2];
     pDestination->m[3][3] = M.r[3].vector4_f64[3];
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination->m[0], M.r[0].val[0]);
+    wasm_v128_store(&pDestination->m[0][2], M.r[0].val[1]);
+    wasm_v128_store(pDestination->m[1], M.r[1].val[0]);
+    wasm_v128_store(&pDestination->m[1][2], M.r[1].val[1]);
+    wasm_v128_store(pDestination->m[2], M.r[2].val[0]);
+    wasm_v128_store(&pDestination->m[2][2], M.r[2].val[1]);
+    wasm_v128_store(pDestination->m[3], M.r[3].val[0]);
+    wasm_v128_store(&pDestination->m[3][2], M.r[3].val[1]);
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
     vst1q_f64(&pDestination->_11, M.r[0].val[0]);
     vst1q_f64(&pDestination->_13, M.r[0].val[1]);

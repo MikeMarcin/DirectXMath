@@ -36,6 +36,9 @@ inline XMVECTOR XM_CALLCONV XMConvertVectorIntToFloat(FXMVECTOR VInt, uint32_t D
         Result.vector4_f32[ElementIndex] = static_cast<float>(iTemp) * fScale;
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const float scale = 1.f / static_cast<float>(1U << DivExponent);
+    return XMVectorScale(wasm_f32x4_convert_i32x4(VInt), scale);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float       fScale  = 1.0f / static_cast<float>(1U << DivExponent);
     float32x4_t vResult = vcvtq_f32_s32(vreinterpretq_s32_f32(VInt));
@@ -81,6 +84,9 @@ inline XMVECTOR XM_CALLCONV XMConvertVectorFloatToInt(FXMVECTOR VFloat, uint32_t
         Result.vector4_u32[ElementIndex] = static_cast<uint32_t>(iResult);
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const float scale = static_cast<float>(1U << MulExponent);
+    return wasm_i32x4_trunc_sat_f32x4(XMVectorScale(VFloat, scale));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t vResult = vmulq_n_f32(VFloat, static_cast<float>(1U << MulExponent));
     // In case of positive overflow, detect it
@@ -121,6 +127,9 @@ inline XMVECTOR XM_CALLCONV XMConvertVectorUIntToFloat(FXMVECTOR VUInt, uint32_t
         Result.vector4_f32[ElementIndex] = static_cast<float>(VUInt.vector4_u32[ElementIndex]) * fScale;
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const float scale = 1.f / static_cast<float>(1U << DivExponent);
+    return XMVectorScale(wasm_f32x4_convert_u32x4(VUInt), scale);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float       fScale  = 1.0f / static_cast<float>(1U << DivExponent);
     float32x4_t vResult = vcvtq_f32_u32(vreinterpretq_u32_f32(VUInt));
@@ -176,6 +185,9 @@ inline XMVECTOR XM_CALLCONV XMConvertVectorFloatToUInt(FXMVECTOR VFloat, uint32_
         Result.vector4_u32[ElementIndex] = uResult;
     } while (++ElementIndex < 4);
     return Result;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const float scale = static_cast<float>(1U << MulExponent);
+    return wasm_u32x4_trunc_sat_f32x4(XMVectorScale(VFloat, scale));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t vResult = vmulq_n_f32(VFloat, static_cast<float>(1U << MulExponent));
     // In case of overflow, detect it
@@ -231,6 +243,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadInt(const uint32_t* pSo
     V.vector4_u32[2] = 0;
     V.vector4_u32[3] = 0;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_zero(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t zero = vdupq_n_u32(0);
     return vreinterpretq_f32_u32(vld1q_lane_u32(pSource, zero, 0));
@@ -250,6 +264,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat(const float* pSou
     V.vector4_f32[2] = 0.f;
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_zero(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t zero = vdupq_n_f32(0);
     return vld1q_lane_f32(pSource, zero, 0);
@@ -269,6 +285,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadInt2(const uint32_t* pS
     V.vector4_u32[2] = 0;
     V.vector4_u32[3] = 0;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load64_zero(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t x    = vld1_u32(pSource);
     uint32x2_t zero = vdup_n_u32(0);
@@ -290,6 +308,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadInt2A(const uint32_t* p
     V.vector4_u32[2] = 0;
     V.vector4_u32[3] = 0;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadInt2(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     uint32x2_t x = vld1_u32_ex(pSource, 64);
@@ -314,6 +334,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat2(const XMFLOAT2* 
     V.vector4_f32[2] = 0.f;
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load64_zero(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t x    = vld1_f32(reinterpret_cast<const float*>(pSource));
     float32x2_t zero = vdup_n_f32(0);
@@ -335,6 +357,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat2A(const XMFLOAT2A
     V.vector4_f32[2] = 0.f;
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadFloat2(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     float32x2_t x = vld1_f32_ex(reinterpret_cast<const float*>(pSource), 64);
@@ -359,6 +383,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadSInt2(const XMINT2* pSo
     V.vector4_f32[2] = 0.f;
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMConvertVectorIntToFloat(wasm_v128_load64_zero(pSource), 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     int32x2_t   x    = vld1_s32(reinterpret_cast<const int32_t*>(pSource));
     float32x2_t v    = vcvt_f32_s32(x);
@@ -381,6 +407,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUInt2(const XMUINT2* pS
     V.vector4_f32[2] = 0.f;
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMConvertVectorUIntToFloat(wasm_v128_load64_zero(pSource), 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t  x    = vld1_u32(reinterpret_cast<const uint32_t*>(pSource));
     float32x2_t v    = vcvt_f32_u32(x);
@@ -415,6 +443,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadInt3(const uint32_t* pS
     V.vector4_u32[2] = pSource[2];
     V.vector4_u32[3] = 0;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(pSource + 2, wasm_v128_load64_zero(pSource), 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t x    = vld1_u32(pSource);
     uint32x2_t zero = vdup_n_u32(0);
@@ -443,6 +473,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadInt3A(const uint32_t* p
     V.vector4_u32[2] = pSource[2];
     V.vector4_u32[3] = 0;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadInt3(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Reads an extra integer which is zero'd
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -473,6 +505,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat3(const XMFLOAT3* 
     V.vector4_f32[2] = pSource->z;
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load32_lane(&pSource->z, wasm_v128_load64_zero(pSource), 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t x    = vld1_f32(reinterpret_cast<const float*>(pSource));
     float32x2_t zero = vdup_n_f32(0);
@@ -501,6 +535,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat3A(const XMFLOAT3A
     V.vector4_f32[2] = pSource->z;
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadFloat3(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Reads an extra float which is zero'd
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -533,6 +569,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadSInt3(const XMINT3* pSo
     V.vector4_f32[3] = 0.f;
     return V;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMConvertVectorIntToFloat(wasm_v128_load32_lane(&pSource->z, wasm_v128_load64_zero(pSource), 2), 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     int32x2_t x    = vld1_s32(reinterpret_cast<const int32_t*>(pSource));
     int32x2_t zero = vdup_n_s32(0);
@@ -558,6 +596,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUInt3(const XMUINT3* pS
     V.vector4_f32[2] = static_cast<float>(pSource->z);
     V.vector4_f32[3] = 0.f;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMConvertVectorUIntToFloat(wasm_v128_load32_lane(&pSource->z, wasm_v128_load64_zero(pSource), 2), 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t x    = vld1_u32(reinterpret_cast<const uint32_t*>(pSource));
     uint32x2_t zero = vdup_n_u32(0);
@@ -596,6 +636,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadInt4(const uint32_t* pS
     V.vector4_u32[2] = pSource[2];
     V.vector4_u32[3] = pSource[3];
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vreinterpretq_f32_u32(vld1q_u32(pSource));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -616,6 +658,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadInt4A(const uint32_t* p
     V.vector4_u32[2] = pSource[2];
     V.vector4_u32[3] = pSource[3];
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadInt4(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     return vld1q_u32_ex(pSource, 128);
@@ -639,6 +683,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat4(const XMFLOAT4* 
     V.vector4_f32[2] = pSource->z;
     V.vector4_f32[3] = pSource->w;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_load(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     return vld1q_f32(reinterpret_cast<const float*>(pSource));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -658,6 +704,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat4A(const XMFLOAT4A
     V.vector4_f32[2] = pSource->z;
     V.vector4_f32[3] = pSource->w;
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadFloat4(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     return vld1q_f32_ex(reinterpret_cast<const float*>(pSource), 128);
@@ -682,6 +730,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadSInt4(const XMINT4* pSo
     V.vector4_f32[3] = static_cast<float>(pSource->w);
     return V;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMConvertVectorIntToFloat(wasm_v128_load(pSource), 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     int32x4_t v = vld1q_s32(reinterpret_cast<const int32_t*>(pSource));
     return vcvtq_f32_s32(v);
@@ -702,6 +752,8 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUInt4(const XMUINT4* pS
     V.vector4_f32[2] = static_cast<float>(pSource->z);
     V.vector4_f32[3] = static_cast<float>(pSource->w);
     return V;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMConvertVectorUIntToFloat(wasm_v128_load(pSource), 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t v = vld1q_u32(reinterpret_cast<const uint32_t*>(pSource));
     return vcvtq_f32_u32(v);
@@ -750,6 +802,13 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMLoadFloat3x3(const XMFLOAT3
     M.r[3].vector4_f32[3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMMATRIX M;
+    M.r[0] = wasm_v128_load32_lane(&pSource->m[0][2], wasm_v128_load64_zero(pSource->m[0]), 2);
+    M.r[1] = wasm_v128_load32_lane(&pSource->m[1][2], wasm_v128_load64_zero(pSource->m[1]), 2);
+    M.r[2] = wasm_v128_load32_lane(&pSource->m[2][2], wasm_v128_load64_zero(pSource->m[2]), 2);
+    M.r[3] = XMVectorSet(0.f, 0.f, 0.f, 1.f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t v0 = vld1q_f32(&pSource->m[0][0]);
     float32x4_t v1 = vld1q_f32(&pSource->m[1][1]);
@@ -812,6 +871,13 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMLoadFloat4x3(const XMFLOAT4
     M.r[3].vector4_f32[3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMMATRIX M;
+    M.r[0] = wasm_v128_load32_lane(&pSource->m[0][2], wasm_v128_load64_zero(pSource->m[0]), 2);
+    M.r[1] = wasm_v128_load32_lane(&pSource->m[1][2], wasm_v128_load64_zero(pSource->m[1]), 2);
+    M.r[2] = wasm_v128_load32_lane(&pSource->m[2][2], wasm_v128_load64_zero(pSource->m[2]), 2);
+    M.r[3] = XMVectorSetW(wasm_v128_load32_lane(&pSource->m[3][2], wasm_v128_load64_zero(pSource->m[3]), 2), 1.f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t v0 = vld1q_f32(&pSource->m[0][0]);
     float32x4_t v1 = vld1q_f32(&pSource->m[1][1]);
@@ -893,6 +959,8 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMLoadFloat4x3A(const XMFLOAT
     M.r[3].vector4_f32[3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadFloat4x3(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     float32x4_t v0 = vld1q_f32_ex(&pSource->m[0][0], 128);
@@ -979,6 +1047,13 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMLoadFloat3x4(const XMFLOAT3
     M.r[3].vector4_f32[3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMMATRIX M;
+    M.r[0] = wasm_v128_load(pSource->m[0]);
+    M.r[1] = wasm_v128_load(pSource->m[1]);
+    M.r[2] = wasm_v128_load(pSource->m[2]);
+    M.r[3] = XMVectorSet(0.f, 0.f, 0.f, 1.f);
+    return XMMatrixTranspose(M);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2x4_t vTemp0 = vld4_f32(&pSource->_11);
     float32x4_t   vTemp1 = vld1q_f32(&pSource->_31);
@@ -1057,6 +1132,8 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMLoadFloat3x4A(const XMFLOAT
     M.r[3].vector4_f32[3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadFloat3x4(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     float32x2x4_t vTemp0 = vld4_f32_ex(&pSource->_11, 128);
@@ -1139,6 +1216,13 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMLoadFloat4x4(const XMFLOAT4
     M.r[3].vector4_f32[3] = pSource->m[3][3];
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMMATRIX M;
+    M.r[0] = wasm_v128_load(pSource->m[0]);
+    M.r[1] = wasm_v128_load(pSource->m[1]);
+    M.r[2] = wasm_v128_load(pSource->m[2]);
+    M.r[3] = wasm_v128_load(pSource->m[3]);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     XMMATRIX M;
     M.r[0] = vld1q_f32(reinterpret_cast<const float*>(&pSource->_11));
@@ -1185,6 +1269,8 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMLoadFloat4x4A(const XMFLOAT
     M.r[3].vector4_f32[3] = pSource->m[3][3];
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMLoadFloat4x4(pSource);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     XMMATRIX M;
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -1219,6 +1305,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreInt(uint32_t* pDestination
     assert(pDestination);
 #if defined(_XM_NO_INTRINSICS_)
     *pDestination = XMVectorGetIntX(V);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(pDestination, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_u32(pDestination, *reinterpret_cast<const uint32x4_t*>(&V), 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1232,6 +1320,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat(float* pDestination,
     assert(pDestination);
 #if defined(_XM_NO_INTRINSICS_)
     *pDestination = XMVectorGetX(V);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store32_lane(pDestination, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_lane_f32(pDestination, V, 0);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1246,6 +1336,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreInt2(uint32_t* pDestinatio
 #if defined(_XM_NO_INTRINSICS_)
     pDestination[0] = V.vector4_u32[0];
     pDestination[1] = V.vector4_u32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t VL = vget_low_u32(vreinterpretq_u32_f32(V));
     vst1_u32(pDestination, VL);
@@ -1262,6 +1354,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreInt2A(uint32_t* pDestinati
 #if defined(_XM_NO_INTRINSICS_)
     pDestination[0] = V.vector4_u32[0];
     pDestination[1] = V.vector4_u32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreInt2(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t VL = vget_low_u32(vreinterpretq_u32_f32(V));
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -1281,6 +1375,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat2(XMFLOAT2* pDestinat
 #if defined(_XM_NO_INTRINSICS_)
     pDestination->x = V.vector4_f32[0];
     pDestination->y = V.vector4_f32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination, V, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL = vget_low_f32(V);
     vst1_f32(reinterpret_cast<float*>(pDestination), VL);
@@ -1297,6 +1393,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat2A(XMFLOAT2A* pDestin
 #if defined(_XM_NO_INTRINSICS_)
     pDestination->x = V.vector4_f32[0];
     pDestination->y = V.vector4_f32[1];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreFloat2(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL = vget_low_f32(V);
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -1316,6 +1414,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreSInt2(XMINT2* pDestination
 #if defined(_XM_NO_INTRINSICS_)
     pDestination->x = static_cast<int32_t>(V.vector4_f32[0]);
     pDestination->y = static_cast<int32_t>(V.vector4_f32[1]);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR value = XMConvertVectorFloatToInt(V, 0);
+    wasm_v128_store64_lane(pDestination, value, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t v  = vget_low_f32(V);
     int32x2_t   iv = vcvt_s32_f32(v);
@@ -1341,6 +1442,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUInt2(XMUINT2* pDestinatio
 #if defined(_XM_NO_INTRINSICS_)
     pDestination->x = static_cast<uint32_t>(V.vector4_f32[0]);
     pDestination->y = static_cast<uint32_t>(V.vector4_f32[1]);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR value = XMConvertVectorFloatToUInt(V, 0);
+    wasm_v128_store64_lane(pDestination, value, 0);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t v  = vget_low_f32(V);
     uint32x2_t  iv = vcvt_u32_f32(v);
@@ -1376,6 +1480,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreInt3(uint32_t* pDestinatio
     pDestination[0] = V.vector4_u32[0];
     pDestination[1] = V.vector4_u32[1];
     pDestination[2] = V.vector4_u32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination, V, 0);
+    wasm_v128_store32_lane(pDestination + 2, V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t VL = vget_low_u32(vreinterpretq_u32_f32(V));
     vst1_u32(pDestination, VL);
@@ -1396,6 +1503,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreInt3A(uint32_t* pDestinati
     pDestination[0] = V.vector4_u32[0];
     pDestination[1] = V.vector4_u32[1];
     pDestination[2] = V.vector4_u32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreInt3(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x2_t VL = vget_low_u32(vreinterpretq_u32_f32(V));
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -1419,6 +1528,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat3(XMFLOAT3* pDestinat
     pDestination->x = V.vector4_f32[0];
     pDestination->y = V.vector4_f32[1];
     pDestination->z = V.vector4_f32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination, V, 0);
+    wasm_v128_store32_lane(&pDestination->z, V, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL = vget_low_f32(V);
     vst1_f32(reinterpret_cast<float*>(pDestination), VL);
@@ -1443,6 +1555,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat3A(XMFLOAT3A* pDestin
     pDestination->x = V.vector4_f32[0];
     pDestination->y = V.vector4_f32[1];
     pDestination->z = V.vector4_f32[2];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreFloat3(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL = vget_low_f32(V);
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
@@ -1469,6 +1583,10 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreSInt3(XMINT3* pDestination
     pDestination->x = static_cast<int32_t>(V.vector4_f32[0]);
     pDestination->y = static_cast<int32_t>(V.vector4_f32[1]);
     pDestination->z = static_cast<int32_t>(V.vector4_f32[2]);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR value = XMConvertVectorFloatToInt(V, 0);
+    wasm_v128_store64_lane(pDestination, value, 0);
+    wasm_v128_store32_lane(&pDestination->z, value, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     int32x4_t v  = vcvtq_s32_f32(V);
     int32x2_t vL = vget_low_s32(v);
@@ -1498,6 +1616,10 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUInt3(XMUINT3* pDestinatio
     pDestination->x = static_cast<uint32_t>(V.vector4_f32[0]);
     pDestination->y = static_cast<uint32_t>(V.vector4_f32[1]);
     pDestination->z = static_cast<uint32_t>(V.vector4_f32[2]);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR value = XMConvertVectorFloatToUInt(V, 0);
+    wasm_v128_store64_lane(pDestination, value, 0);
+    wasm_v128_store32_lane(&pDestination->z, value, 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t v  = vcvtq_u32_f32(V);
     uint32x2_t vL = vget_low_u32(v);
@@ -1537,6 +1659,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreInt4(uint32_t* pDestinatio
     pDestination[1] = V.vector4_u32[1];
     pDestination[2] = V.vector4_u32[2];
     pDestination[3] = V.vector4_u32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_u32(pDestination, vreinterpretq_u32_f32(V));
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1554,6 +1678,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreInt4A(uint32_t* pDestinati
     pDestination[1] = V.vector4_u32[1];
     pDestination[2] = V.vector4_u32[2];
     pDestination[3] = V.vector4_u32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreInt4(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     vst1q_u32_ex(pDestination, V, 128);
@@ -1574,6 +1700,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat4(XMFLOAT4* pDestinat
     pDestination->y = V.vector4_f32[1];
     pDestination->z = V.vector4_f32[2];
     pDestination->w = V.vector4_f32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_f32(reinterpret_cast<float*>(pDestination), V);
 #elif defined(_XM_SSE_INTRINSICS_)
@@ -1591,6 +1719,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat4A(XMFLOAT4A* pDestin
     pDestination->y = V.vector4_f32[1];
     pDestination->z = V.vector4_f32[2];
     pDestination->w = V.vector4_f32[3];
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreFloat4(pDestination, V);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     vst1q_f32_ex(reinterpret_cast<float*>(pDestination), V, 128);
@@ -1611,6 +1741,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreSInt4(XMINT4* pDestination
     pDestination->y = static_cast<int32_t>(V.vector4_f32[1]);
     pDestination->z = static_cast<int32_t>(V.vector4_f32[2]);
     pDestination->w = static_cast<int32_t>(V.vector4_f32[3]);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR value = XMConvertVectorFloatToInt(V, 0);
+    wasm_v128_store(pDestination, value);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     int32x4_t v = vcvtq_s32_f32(V);
     vst1q_s32(reinterpret_cast<int32_t*>(pDestination), v);
@@ -1636,6 +1769,9 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUInt4(XMUINT4* pDestinatio
     pDestination->y = static_cast<uint32_t>(V.vector4_f32[1]);
     pDestination->z = static_cast<uint32_t>(V.vector4_f32[2]);
     pDestination->w = static_cast<uint32_t>(V.vector4_f32[3]);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR value = XMConvertVectorFloatToUInt(V, 0);
+    wasm_v128_store(pDestination, value);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t v = vcvtq_u32_f32(V);
     vst1q_u32(reinterpret_cast<uint32_t*>(pDestination), v);
@@ -1679,6 +1815,13 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat3x3(XMFLOAT3X3* pDest
     pDestination->m[2][1] = M.r[2].vector4_f32[1];
     pDestination->m[2][2] = M.r[2].vector4_f32[2];
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination->m[0], M.r[0], 0);
+    wasm_v128_store32_lane(&pDestination->m[0][2], M.r[0], 2);
+    wasm_v128_store64_lane(pDestination->m[1], M.r[1], 0);
+    wasm_v128_store32_lane(&pDestination->m[1][2], M.r[1], 2);
+    wasm_v128_store64_lane(pDestination->m[2], M.r[2], 0);
+    wasm_v128_store32_lane(&pDestination->m[2][2], M.r[2], 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t T1 = vextq_f32(M.r[0], M.r[1], 1);
     float32x4_t T2 = vbslq_f32(g_XMMask3, M.r[0], T1);
@@ -1725,6 +1868,15 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat4x3(XMFLOAT4X3* pDest
     pDestination->m[3][1] = M.r[3].vector4_f32[1];
     pDestination->m[3][2] = M.r[3].vector4_f32[2];
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store64_lane(pDestination->m[0], M.r[0], 0);
+    wasm_v128_store32_lane(&pDestination->m[0][2], M.r[0], 2);
+    wasm_v128_store64_lane(pDestination->m[1], M.r[1], 0);
+    wasm_v128_store32_lane(&pDestination->m[1][2], M.r[1], 2);
+    wasm_v128_store64_lane(pDestination->m[2], M.r[2], 0);
+    wasm_v128_store32_lane(&pDestination->m[2][2], M.r[2], 2);
+    wasm_v128_store64_lane(pDestination->m[3], M.r[3], 0);
+    wasm_v128_store32_lane(&pDestination->m[3][2], M.r[3], 2);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4_t T1 = vextq_f32(M.r[0], M.r[1], 1);
     float32x4_t T2 = vbslq_f32(g_XMMask3, M.r[0], T1);
@@ -1776,6 +1928,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat4x3A(XMFLOAT4X3A* pDe
     pDestination->m[3][1] = M.r[3].vector4_f32[1];
     pDestination->m[3][2] = M.r[3].vector4_f32[2];
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreFloat4x3(pDestination, M);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     float32x4_t T1 = vextq_f32(M.r[0], M.r[1], 1);
@@ -1849,6 +2003,11 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat3x4(XMFLOAT3X4* pDest
     pDestination->m[2][2] = M.r[2].vector4_f32[2];
     pDestination->m[2][3] = M.r[3].vector4_f32[2];
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMMATRIX transpose = XMMatrixTranspose(M);
+    wasm_v128_store(pDestination->m[0], transpose.r[0]);
+    wasm_v128_store(pDestination->m[1], transpose.r[1]);
+    wasm_v128_store(pDestination->m[2], transpose.r[2]);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4x2_t P0 = vzipq_f32(M.r[0], M.r[2]);
     float32x4x2_t P1 = vzipq_f32(M.r[1], M.r[3]);
@@ -1904,6 +2063,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat3x4A(XMFLOAT3X4A* pDe
     pDestination->m[2][2] = M.r[2].vector4_f32[2];
     pDestination->m[2][3] = M.r[3].vector4_f32[2];
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreFloat3x4(pDestination, M);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4x2_t P0 = vzipq_f32(M.r[0], M.r[2]);
     float32x4x2_t P1 = vzipq_f32(M.r[1], M.r[3]);
@@ -1969,6 +2130,11 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat4x4(XMFLOAT4X4* pDest
     pDestination->m[3][2] = M.r[3].vector4_f32[2];
     pDestination->m[3][3] = M.r[3].vector4_f32[3];
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    wasm_v128_store(pDestination->m[0], M.r[0]);
+    wasm_v128_store(pDestination->m[1], M.r[1]);
+    wasm_v128_store(pDestination->m[2], M.r[2]);
+    wasm_v128_store(pDestination->m[3], M.r[3]);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     vst1q_f32(reinterpret_cast<float*>(&pDestination->_11), M.r[0]);
     vst1q_f32(reinterpret_cast<float*>(&pDestination->_21), M.r[1]);
@@ -2009,6 +2175,8 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat4x4A(XMFLOAT4X4A* pDe
     pDestination->m[3][2] = M.r[3].vector4_f32[2];
     pDestination->m[3][3] = M.r[3].vector4_f32[3];
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMStoreFloat4x4(pDestination, M);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(_ARM64_DISTINCT_NEON_TYPES)
     vst1q_f32_ex(reinterpret_cast<float*>(&pDestination->_11), M.r[0], 128);

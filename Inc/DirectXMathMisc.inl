@@ -86,6 +86,23 @@ inline XMVECTOR XM_CALLCONV XMQuaternionMultiply(FXMVECTOR Q1, FXMVECTOR Q2) noe
         (Q2.vector4_f32[3] * Q1.vector4_f32[3]) - (Q2.vector4_f32[0] * Q1.vector4_f32[0]) - (Q2.vector4_f32[1] * Q1.vector4_f32[1])
             - (Q2.vector4_f32[2] * Q1.vector4_f32[2]) } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    static const XMVECTORU32 ControlWZYX = { { { 0, 0x80000000U, 0, 0x80000000U } } };
+    static const XMVECTORU32 ControlZWXY = { { { 0, 0, 0x80000000U, 0x80000000U } } };
+    static const XMVECTORU32 ControlYXWZ = { { { 0x80000000U, 0, 0, 0x80000000U } } };
+
+    XMVECTOR Q1WZYX = XMVectorSwizzle<XM_SWIZZLE_W, XM_SWIZZLE_Z, XM_SWIZZLE_Y, XM_SWIZZLE_X>(Q1);
+    XMVECTOR Q1ZWXY = XMVectorSwizzle<XM_SWIZZLE_Z, XM_SWIZZLE_W, XM_SWIZZLE_X, XM_SWIZZLE_Y>(Q1);
+    XMVECTOR Q1YXWZ = XMVectorSwizzle<XM_SWIZZLE_Y, XM_SWIZZLE_X, XM_SWIZZLE_W, XM_SWIZZLE_Z>(Q1);
+    Q1WZYX          = XMVectorXorInt(Q1WZYX, ControlWZYX);
+    Q1ZWXY          = XMVectorXorInt(Q1ZWXY, ControlZWXY);
+    Q1YXWZ          = XMVectorXorInt(Q1YXWZ, ControlYXWZ);
+
+    XMVECTOR vResult = XMVectorMultiply(XMVectorSplatW(Q2), Q1);
+    vResult          = XMVectorMultiplyAdd(XMVectorSplatX(Q2), Q1WZYX, vResult);
+    XMVECTOR vTemp   = XMVectorMultiply(XMVectorSplatY(Q2), Q1ZWXY);
+    vTemp            = XMVectorMultiplyAdd(XMVectorSplatZ(Q2), Q1YXWZ, vTemp);
+    return XMVectorAdd(vResult, vTemp);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 ControlWZYX = { { { 1.0f, -1.0f, 1.0f, -1.0f } } };
     static const XMVECTORF32 ControlZWXY = { { { 1.0f, 1.0f, -1.0f, -1.0f } } };
@@ -196,6 +213,8 @@ inline XMVECTOR XM_CALLCONV XMQuaternionConjugate(FXMVECTOR Q) noexcept
 #if defined(_XM_NO_INTRINSICS_)
     XMVECTORF32 Result = { { { -Q.vector4_f32[0], -Q.vector4_f32[1], -Q.vector4_f32[2], Q.vector4_f32[3] } } };
     return Result.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return wasm_v128_xor(Q, wasm_u32x4_make(0x80000000U, 0x80000000U, 0x80000000U, 0));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 NegativeOne3 = { { { -1.0f, -1.0f, -1.0f, 1.0f } } };
     return vmulq_f32(Q, NegativeOne3.v);
@@ -281,7 +300,7 @@ inline XMVECTOR XM_CALLCONV XMQuaternionSlerpV(FXMVECTOR Q0, FXMVECTOR Q1, FXMVE
 
     // Result = Q0 * sin((1.0 - t) * Omega) / sin(Omega) + Q1 * sin(t * Omega) / sin(Omega)
 
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     const XMVECTORF32 OneMinusEpsilon = { { { 1.0f - 0.00001f, 1.0f - 0.00001f, 1.0f - 0.00001f, 1.0f - 0.00001f } } };
 
@@ -581,7 +600,7 @@ inline XMVECTOR XM_CALLCONV XMQuaternionRotationRollPitchYawFromVector(FXMVECTOR
 
 inline XMVECTOR XM_CALLCONV XMQuaternionRotationNormal(FXMVECTOR NormalAxis, float Angle) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     XMVECTOR N = XMVectorSelect(g_XMOne.v, NormalAxis, g_XMSelect1110.v);
 
@@ -621,53 +640,53 @@ inline XMVECTOR XM_CALLCONV XMQuaternionRotationAxis(FXMVECTOR Axis, float Angle
 
 inline XMVECTOR XM_CALLCONV XMQuaternionRotationMatrix(FXMMATRIX M) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTORF32 q;
-    float       r22 = M.m[2][2];
+    float       r22 = XMVectorGetZ(M.r[2]);
     if (r22 <= 0.f) // x^2 + y^2 >= z^2 + w^2
     {
-        float dif10 = M.m[1][1] - M.m[0][0];
+        float dif10 = XMVectorGetY(M.r[1]) - XMVectorGetX(M.r[0]);
         float omr22 = 1.f - r22;
         if (dif10 <= 0.f) // x^2 >= y^2
         {
             float fourXSqr = omr22 - dif10;
             float inv4x    = 0.5f / sqrtf(fourXSqr);
             q.f[0]         = fourXSqr * inv4x;
-            q.f[1]         = (M.m[0][1] + M.m[1][0]) * inv4x;
-            q.f[2]         = (M.m[0][2] + M.m[2][0]) * inv4x;
-            q.f[3]         = (M.m[1][2] - M.m[2][1]) * inv4x;
+            q.f[1]         = (XMVectorGetY(M.r[0]) + XMVectorGetX(M.r[1])) * inv4x;
+            q.f[2]         = (XMVectorGetZ(M.r[0]) + XMVectorGetX(M.r[2])) * inv4x;
+            q.f[3]         = (XMVectorGetZ(M.r[1]) - XMVectorGetY(M.r[2])) * inv4x;
         }
         else // y^2 >= x^2
         {
             float fourYSqr = omr22 + dif10;
             float inv4y    = 0.5f / sqrtf(fourYSqr);
-            q.f[0]         = (M.m[0][1] + M.m[1][0]) * inv4y;
+            q.f[0]         = (XMVectorGetY(M.r[0]) + XMVectorGetX(M.r[1])) * inv4y;
             q.f[1]         = fourYSqr * inv4y;
-            q.f[2]         = (M.m[1][2] + M.m[2][1]) * inv4y;
-            q.f[3]         = (M.m[2][0] - M.m[0][2]) * inv4y;
+            q.f[2]         = (XMVectorGetZ(M.r[1]) + XMVectorGetY(M.r[2])) * inv4y;
+            q.f[3]         = (XMVectorGetX(M.r[2]) - XMVectorGetZ(M.r[0])) * inv4y;
         }
     }
     else // z^2 + w^2 >= x^2 + y^2
     {
-        float sum10 = M.m[1][1] + M.m[0][0];
+        float sum10 = XMVectorGetY(M.r[1]) + XMVectorGetX(M.r[0]);
         float opr22 = 1.f + r22;
         if (sum10 <= 0.f) // z^2 >= w^2
         {
             float fourZSqr = opr22 - sum10;
             float inv4z    = 0.5f / sqrtf(fourZSqr);
-            q.f[0]         = (M.m[0][2] + M.m[2][0]) * inv4z;
-            q.f[1]         = (M.m[1][2] + M.m[2][1]) * inv4z;
+            q.f[0]         = (XMVectorGetZ(M.r[0]) + XMVectorGetX(M.r[2])) * inv4z;
+            q.f[1]         = (XMVectorGetZ(M.r[1]) + XMVectorGetY(M.r[2])) * inv4z;
             q.f[2]         = fourZSqr * inv4z;
-            q.f[3]         = (M.m[0][1] - M.m[1][0]) * inv4z;
+            q.f[3]         = (XMVectorGetY(M.r[0]) - XMVectorGetX(M.r[1])) * inv4z;
         }
         else // w^2 >= z^2
         {
             float fourWSqr = opr22 + sum10;
             float inv4w    = 0.5f / sqrtf(fourWSqr);
-            q.f[0]         = (M.m[1][2] - M.m[2][1]) * inv4w;
-            q.f[1]         = (M.m[2][0] - M.m[0][2]) * inv4w;
-            q.f[2]         = (M.m[0][1] - M.m[1][0]) * inv4w;
+            q.f[0]         = (XMVectorGetZ(M.r[1]) - XMVectorGetY(M.r[2])) * inv4w;
+            q.f[1]         = (XMVectorGetX(M.r[2]) - XMVectorGetZ(M.r[0])) * inv4w;
+            q.f[2]         = (XMVectorGetY(M.r[0]) - XMVectorGetX(M.r[1])) * inv4w;
             q.f[3]         = fourWSqr * inv4w;
         }
     }
@@ -947,7 +966,7 @@ inline XMVECTOR XM_CALLCONV XMPlaneDotNormal(FXMVECTOR P, FXMVECTOR V) noexcept
 
 inline XMVECTOR XM_CALLCONV XMPlaneNormalizeEst(FXMVECTOR P) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     XMVECTOR Result = XMVector3ReciprocalLengthEst(P);
     return XMVectorMultiply(P, Result);
@@ -993,6 +1012,10 @@ inline XMVECTOR XM_CALLCONV XMPlaneNormalize(FXMVECTOR P) noexcept
         { { P.vector4_f32[0] * fLengthSq, P.vector4_f32[1] * fLengthSq, P.vector4_f32[2] * fLengthSq, P.vector4_f32[3] * fLengthSq } }
     };
     return vResult.v;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR lengthSq = XMVector3LengthSq(P);
+    const XMVECTOR result   = XMVectorDivide(P, XMVectorSqrt(lengthSq));
+    return XMVectorAndCInt(result, XMVectorEqualInt(lengthSq, XMVectorSplatInfinity()));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     XMVECTOR vLength = XMVector3ReciprocalLength(P);
     return XMVectorMultiply(P, vLength);
@@ -1213,9 +1236,9 @@ inline bool XM_CALLCONV XMColorIsInfinite(FXMVECTOR C) noexcept
 
 inline XMVECTOR XM_CALLCONV XMColorNegative(FXMVECTOR vColor) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult
-        = { { { 1.0f - vColor.vector4_f32[0], 1.0f - vColor.vector4_f32[1], 1.0f - vColor.vector4_f32[2], vColor.vector4_f32[3] } } };
+        = { { { 1.0f - XMVectorGetX(vColor), 1.0f - XMVectorGetY(vColor), 1.0f - XMVectorGetZ(vColor), XMVectorGetW(vColor) } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t vTemp = veorq_u32(vreinterpretq_u32_f32(vColor), g_XMNegate3);
@@ -1252,6 +1275,10 @@ inline XMVECTOR XM_CALLCONV XMColorAdjustSaturation(FXMVECTOR vColor, float fSat
     vResult.vector4_f32[2] = ((vColor.vector4_f32[2] - fLuminance) * fSaturation) + fLuminance;
     vResult.vector4_f32[3] = vColor.vector4_f32[3];
     return vResult;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR luminance = XMVector3Dot(vColor, gvLuminance);
+    const XMVECTOR result    = XMVectorMultiplyAdd(XMVectorSubtract(vColor, luminance), XMVectorReplicate(fSaturation), luminance);
+    return XMVectorSelect(vColor, result, g_XMSelect1110);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     XMVECTOR vLuminance = XMVector3Dot(vColor, gvLuminance);
     XMVECTOR vResult    = vsubq_f32(vColor, vLuminance);
@@ -1277,12 +1304,12 @@ inline XMVECTOR XM_CALLCONV XMColorAdjustContrast(FXMVECTOR vColor, float fContr
 {
     // Result = (vColor - 0.5f) * fContrast + 0.5f;
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { {
-        ((vColor.vector4_f32[0] - 0.5f) * fContrast) + 0.5f,
-        ((vColor.vector4_f32[1] - 0.5f) * fContrast) + 0.5f,
-        ((vColor.vector4_f32[2] - 0.5f) * fContrast) + 0.5f,
-        vColor.vector4_f32[3] // Leave W untouched
+        ((XMVectorGetX(vColor) - 0.5f) * fContrast) + 0.5f,
+        ((XMVectorGetY(vColor) - 0.5f) * fContrast) + 0.5f,
+        ((XMVectorGetZ(vColor) - 0.5f) * fContrast) + 0.5f,
+        XMVectorGetW(vColor) // Leave W untouched
     } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -1779,7 +1806,10 @@ inline XMVECTOR XM_CALLCONV XMColorSRGBToRGB(FXMVECTOR srgb) noexcept
 
 inline bool XMVerifyCPUSupport() noexcept
 {
-#if defined(_XM_SSE_INTRINSICS_) && !defined(__powerpc64__) && !defined(_XM_NO_INTRINSICS_)
+#if defined(__wasm__)
+    // The WebAssembly runtime validates required features before execution.
+    return true;
+#elif defined(_XM_SSE_INTRINSICS_) && !defined(__powerpc64__) && !defined(_XM_NO_INTRINSICS_)
     int CPUInfo[4] = { -1 };
 #if (defined(__clang__) || defined(__GNUC__)) && !defined(_MSC_VER) && !defined(__MINGW32__)
     __cpuid(0, CPUInfo[0], CPUInfo[1], CPUInfo[2], CPUInfo[3]);
@@ -1859,7 +1889,7 @@ inline XMVECTOR XM_CALLCONV XMFresnelTerm(FXMVECTOR CosIncidentAngle, FXMVECTOR 
     // c = CosIncidentAngle
     // g = sqrt(c^2 + RefractionIndex^2 - 1)
 
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     XMVECTOR G = XMVectorMultiplyAdd(RefractionIndex, RefractionIndex, g_XMNegativeOne.v);
     G          = XMVectorMultiplyAdd(CosIncidentAngle, CosIncidentAngle, G);

@@ -78,13 +78,31 @@ copilot
 
 Officially the library is supported with Microsoft Visual C++ 2019 (16.11) or later, clang/LLVM v12 or later, and GCC 10 or later. It should also compile with the Intel C++, MinGW, and Apple Clang compilers.
 
+### WebAssembly
+
+Compile with ``-msimd128`` using Emscripten or Clang with a WebAssembly sysroot
+such as WASI SDK. DirectXMath selects the native ``<wasm_simd128.h>`` backend
+and represents ``XMVECTOR`` with one 128-bit vector. Use the same target flags
+in all translation units that exchange vectors or matrices.
+
+Emscripten builds that also specify ``-msse2`` or ``-mavx`` use its x86
+compatibility headers. Omit the SIMD flags to target runtimes without SIMD128.
+Defining ``_XM_NO_INTRINSICS_`` selects scalar code but still permits compiler
+auto-vectorization. The runtime validates features when loading a module, so
+``XMVerifyCPUSupport`` returns true in a running WebAssembly module.
+
+With ``DirectXMathDouble.h``, native SIMD128 uses two ``f64x2`` vectors per
+``XMDVECTOR``. Emscripten's ``-msse2`` mode uses scalar doubles and its ``-mavx``
+mode uses the AVX compatibility path. Define ``_XM_DOUBLE_NO_INTRINSICS_`` to
+keep float SIMD and select scalar doubles.
+
 ### Double-precision extension
 
-``DirectXMathDouble.h`` is an opt-in, header-only extension in the ``Extensions`` directory that provides double-precision counterparts of the DirectXMath types and functions in the ``DirectX`` namespace. Include it after ``DirectXMath.h``. The header selects a scalar, AArch64 NEON, or AVX backend from the DirectXMath configuration; use the ``XMDOUBLE*`` storage types rather than ``XMDVECTOR`` for stored or exchanged data.
+``DirectXMathDouble.h`` is an opt-in, header-only extension in the ``Extensions`` directory that provides double-precision counterparts of the DirectXMath types and functions in the ``DirectX`` namespace. Include it after ``DirectXMath.h``. The header selects a scalar, AArch64 NEON, WebAssembly SIMD128, or AVX backend from the DirectXMath configuration; use the ``XMDOUBLE*`` storage types rather than ``XMDVECTOR`` for stored or exchanged data.
 
 Vector transcendental operations use SVML when DirectXMath enables ``_XM_SVML_INTRINSICS_`` and AVX is selected. Define ``_XM_DISABLE_INTEL_SVML_`` to use the built-in implementation. Built-in SIMD sine/cosine kernels use bounded range reduction, with C math library fallbacks for large or non-finite arguments. Other transcendental operations call the C math library per lane. No third-party math headers are included.
 
-``XMDVECTOR`` and ``XMDMATRIX`` have backend-dependent alignment: 8 bytes for scalar, 16 for NEON, and 32 for AVX. Translation units exchanging these types must use the same architecture flags and configuration. The explicitly aligned ``XMDOUBLE*A`` storage types require 32-byte alignment on every backend; before C++17, use an aligned allocator when allocating them dynamically. See [double-precision implementation notes](Extensions/DirectXMathDouble.md) for configuration, numerical behavior, and differences from the float implementation.
+``XMDVECTOR`` and ``XMDMATRIX`` have backend-dependent alignment: 8 bytes for scalar, 16 for NEON or WebAssembly SIMD128, and 32 for AVX. Translation units exchanging these types must use the same architecture flags and configuration. The explicitly aligned ``XMDOUBLE*A`` storage types require 32-byte alignment on every backend; before C++17, use an aligned allocator when allocating them dynamically. See [double-precision implementation notes](Extensions/DirectXMathDouble.md) for configuration, numerical behavior, and differences from the float implementation.
 
 When building with clang/LLVM or other GNU C compilers, the ``_XM_NO_XMVECTOR_OVERLOADS_`` control define is set because these compilers do not support creating operator overloads for the ``XMVECTOR`` type. You can choose to enable this preprocessor define explicitly to do the same thing with Visual C++ for improved portability.
 

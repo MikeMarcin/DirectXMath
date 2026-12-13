@@ -42,7 +42,8 @@
 #endif
 #endif
 
-#if !defined(_XM_AVX2_INTRINSICS_) && defined(__AVX2__) && !defined(_XM_NO_INTRINSICS_)
+// Emscripten compatibility builds use at most AVX. AVX2 would also select FMA3 and F16C.
+#if !defined(_XM_AVX2_INTRINSICS_) && defined(__AVX2__) && !defined(__wasm__) && !defined(_XM_NO_INTRINSICS_)
 #define _XM_AVX2_INTRINSICS_
 #endif
 
@@ -54,7 +55,7 @@
 #define _XM_F16C_INTRINSICS_
 #endif
 
-#if !defined(_XM_F16C_INTRINSICS_) && defined(__F16C__) && !defined(_XM_NO_INTRINSICS_)
+#if !defined(_XM_F16C_INTRINSICS_) && defined(__F16C__) && !defined(__wasm__) && !defined(_XM_NO_INTRINSICS_)
 #define _XM_F16C_INTRINSICS_
 #endif
 
@@ -88,6 +89,12 @@
 #define _XM_SSE_INTRINSICS_
 #elif defined(_M_ARM) || defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || __arm__ || __aarch64__
 #define _XM_ARM_NEON_INTRINSICS_
+#elif defined(__EMSCRIPTEN__) && defined(__wasm_simd128__) && defined(__SSE2__)
+#define _XM_SSE_INTRINSICS_
+#elif defined(__wasm_simd128__)
+#define _XM_WASM_SIMD_INTRINSICS_
+#elif defined(__wasm__)
+#define _XM_NO_INTRINSICS_
 #elif !defined(_XM_NO_INTRINSICS_)
 #error DirectX Math does not support this target
 #endif
@@ -131,7 +138,9 @@
 #include <cpuid.h>
 #endif
 
-#ifdef _XM_SSE_INTRINSICS_
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+#include <wasm_simd128.h>
+#elif defined(_XM_SSE_INTRINSICS_)
 #include <xmmintrin.h>
 #include <emmintrin.h>
 
@@ -402,29 +411,35 @@ namespace DirectX
     using XMVECTOR = __m128;
 #elif defined(_XM_ARM_NEON_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
     using XMVECTOR = float32x4_t;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    // Keep Clang's built-in vector arithmetic in floating point.
+    using XMVECTOR = float __attribute__((__vector_size__(16)));
 #else
     using XMVECTOR = __vector4;
 #endif
 
-    // Fix-up for (1st-3rd) XMVECTOR parameters that are pass-in-register for x86, ARM, ARM64, and vector call; by reference otherwise
-#if (defined(_M_IX86) || defined(_M_ARM) || defined(_M_ARM64) || _XM_VECTORCALL_ || __i386__ || __arm__ || __aarch64__) \
+    // Fix-up for (1st-3rd) XMVECTOR parameters that are pass-in-register for x86, ARM, ARM64, WebAssembly, and vector call; by reference
+    // otherwise
+#if (defined(_M_IX86) || defined(_M_ARM) || defined(_M_ARM64) || _XM_VECTORCALL_ || __i386__ || __arm__ || __aarch64__ \
+     || defined(_XM_WASM_SIMD_INTRINSICS_))                                                                            \
     && !defined(_XM_NO_INTRINSICS_)
     typedef const XMVECTOR FXMVECTOR;
 #else
     typedef const XMVECTOR& FXMVECTOR;
 #endif
 
-    // Fix-up for (4th) XMVECTOR parameter to pass in-register for ARM, ARM64, and vector call; by reference otherwise
+    // Fix-up for (4th) XMVECTOR parameter to pass in-register for ARM, ARM64, WebAssembly, and vector call; by reference otherwise
 #if (defined(_M_ARM) || defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || _XM_VECTORCALL_ || __arm__ \
-     || __aarch64__)                                                                                                           \
+     || __aarch64__ || defined(_XM_WASM_SIMD_INTRINSICS_))                                                                     \
     && !defined(_XM_NO_INTRINSICS_)
     typedef const XMVECTOR GXMVECTOR;
 #else
     typedef const XMVECTOR& GXMVECTOR;
 #endif
 
-    // Fix-up for (5th & 6th) XMVECTOR parameter to pass in-register for ARM64 and vector call; by reference otherwise
-#if (defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || _XM_VECTORCALL_ || __aarch64__) \
+    // Fix-up for (5th & 6th) XMVECTOR parameter to pass in-register for ARM64, WebAssembly, and vector call; by reference otherwise
+#if (defined(_M_ARM64) || defined(_M_HYBRID_X86_ARM64) || defined(_M_ARM64EC) || _XM_VECTORCALL_ || __aarch64__ \
+     || defined(_XM_WASM_SIMD_INTRINSICS_))                                                                     \
     && !defined(_XM_NO_INTRINSICS_)
     typedef const XMVECTOR HXMVECTOR;
 #else
@@ -2339,7 +2354,9 @@ namespace DirectX
         static_assert(PermuteZ <= 7, "PermuteZ template parameter out of range");
         static_assert(PermuteW <= 7, "PermuteW template parameter out of range");
 
-#if defined(_XM_SSE_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+        return wasm_i32x4_shuffle(V1, V2, PermuteX, PermuteY, PermuteZ, PermuteW);
+#elif defined(_XM_SSE_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
         constexpr uint32_t Shuffle = _MM_SHUFFLE(PermuteW & 3, PermuteZ & 3, PermuteY & 3, PermuteX & 3);
 
         constexpr bool WhichX = PermuteX > 3;
@@ -2615,7 +2632,9 @@ namespace DirectX
         static_assert(SwizzleZ <= 3, "SwizzleZ template parameter out of range");
         static_assert(SwizzleW <= 3, "SwizzleW template parameter out of range");
 
-#if defined(_XM_SSE_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+        return wasm_i32x4_shuffle(V, V, SwizzleX, SwizzleY, SwizzleZ, SwizzleW);
+#elif defined(_XM_SSE_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
         return XM_PERMUTE_PS(V, _MM_SHUFFLE(SwizzleW, SwizzleZ, SwizzleY, SwizzleX));
 #else
 
@@ -3049,7 +3068,7 @@ namespace DirectX
 
     inline XMVECTOR XM_CALLCONV XMVectorSetBinaryConstant(uint32_t C0, uint32_t C1, uint32_t C2, uint32_t C3) noexcept
     {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
         XMVECTORU32 vResult;
         vResult.u[0] = (0 - (C0 & 1)) & 0x3F800000;
         vResult.u[1] = (0 - (C1 & 1)) & 0x3F800000;
@@ -3083,7 +3102,7 @@ namespace DirectX
     {
         assert(IntConstant >= -16 && IntConstant <= 15);
         assert(DivExponent < 32);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
         using DirectX::XMConvertVectorIntToFloat;
 
@@ -3122,7 +3141,7 @@ namespace DirectX
     inline XMVECTOR XM_CALLCONV XMVectorSplatConstantInt(int32_t IntConstant) noexcept
     {
         assert(IntConstant >= -16 && IntConstant <= 15);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
         XMVECTORI32 V = { { { IntConstant, IntConstant, IntConstant, IntConstant } } };
         return V.v;

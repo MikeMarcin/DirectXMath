@@ -32,7 +32,10 @@
 #if defined(_XM_AVX_INTRINSICS_) && !defined(_XM_NO_INTRINSICS_)
 #define _XM_DOUBLE_AVX_INTRINSICS_
 #endif
-#if !defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_) && !defined(_XM_DOUBLE_AVX_INTRINSICS_)
+#if defined(_XM_WASM_SIMD_INTRINSICS_)
+#define _XM_DOUBLE_WASM_SIMD_INTRINSICS_
+#endif
+#if !defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_) && !defined(_XM_DOUBLE_AVX_INTRINSICS_) && !defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
 #define _XM_DOUBLE_NO_INTRINSICS_
 #endif
 #endif
@@ -136,7 +139,12 @@ namespace DirectX
     {
         float64x2_t val[2];
     };
-#endif // _XM_DOUBLE_NO_INTRINSICS_ || _XM_DOUBLE_ARM_NEON_INTRINSICS_
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+    struct __vector4d
+    {
+        v128_t val[2];
+    };
+#endif
 
     //------------------------------------------------------------------------------
     // Vector intrinsic: Four 64 bit floating point components mapped to one or
@@ -325,7 +333,7 @@ namespace DirectX
 
 #ifdef _XM_DOUBLE_NO_INTRINSICS_
     struct XMDMATRIX
-#elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
+#elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_) || defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
     XM_ALIGNED_STRUCT(16) XMDMATRIX
 #else
     XM_ALIGNED_STRUCT(32) XMDMATRIX
@@ -2031,6 +2039,14 @@ namespace DirectX
             }
         };
 
+#elif defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
+        template<uint32_t A, uint32_t B>
+        inline v128_t XM_CALLCONV XMDPermutePair(FXMDVECTOR V1, FXMDVECTOR V2) noexcept
+        {
+            const v128_t vA = (A < 4) ? V1.val[(A / 2) & 1] : V2.val[(A / 2) & 1];
+            const v128_t vB = (B < 4) ? V1.val[(B / 2) & 1] : V2.val[(B / 2) & 1];
+            return wasm_i64x2_shuffle(vA, vB, A & 1, 2 + (B & 1));
+        }
 #elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
         template<uint32_t A, uint32_t B>
         inline float64x2_t XM_CALLCONV XMDPermutePair(FXMDVECTOR V1, FXMDVECTOR V2) noexcept
@@ -2060,7 +2076,7 @@ namespace DirectX
         static_assert(PermuteW <= 7, "PermuteW template parameter out of range");
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
         return XMDVectorPermute(V1, V2, PermuteX, PermuteY, PermuteZ, PermuteW);
-#elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
+#elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_) || defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
         return XMDVECTOR{ { MathInternal::XMDPermutePair<PermuteX, PermuteY>(V1, V2),
             MathInternal::XMDPermutePair<PermuteZ, PermuteW>(V1, V2) } };
 #elif defined(_XM_DOUBLE_AVX_INTRINSICS_)
@@ -2097,7 +2113,7 @@ namespace DirectX
 
 #if defined(_XM_DOUBLE_NO_INTRINSICS_)
         return XMDVectorSet(V.vector4_f64[SwizzleX], V.vector4_f64[SwizzleY], V.vector4_f64[SwizzleZ], V.vector4_f64[SwizzleW]);
-#elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_)
+#elif defined(_XM_DOUBLE_ARM_NEON_INTRINSICS_) || defined(_XM_DOUBLE_WASM_SIMD_INTRINSICS_)
         return XMDVECTOR{ { MathInternal::XMDPermutePair<SwizzleX, SwizzleY>(V, V),
             MathInternal::XMDPermutePair<SwizzleZ, SwizzleW>(V, V) } };
 #elif defined(_XM_DOUBLE_AVX2_INTRINSICS_)
