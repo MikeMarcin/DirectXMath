@@ -749,7 +749,7 @@ _Use_decl_annotations_ inline HALF* XMConvertFloatToHalfStream(HALF* pOutputStre
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadColor(const XMCOLOR* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     // int32_t -> Float conversions are done in one instruction.
     // uint32_t -> Float calls a runtime function. Keep in int32_t
     auto        iColor = static_cast<int32_t>(pSource->c);
@@ -799,7 +799,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadHalf2(const XMHALF2* pS
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShortN2(const XMSHORTN2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { (pSource->x == -32768) ? -1.f : (static_cast<float>(pSource->x) * (1.0f / 32767.0f)),
         (pSource->y == -32768) ? -1.f : (static_cast<float>(pSource->y) * (1.0f / 32767.0f)),
         0.0f,
@@ -835,7 +835,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShortN2(const XMSHORTN2
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShort2(const XMSHORT2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x), static_cast<float>(pSource->y), 0.f, 0.f } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -864,7 +864,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShort2(const XMSHORT2* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShortN2(const XMUSHORTN2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x) / 65535.0f, static_cast<float>(pSource->y) / 65535.0f, 0.f, 0.f } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -898,7 +898,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShortN2(const XMUSHORT
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShort2(const XMUSHORT2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x), static_cast<float>(pSource->y), 0.f, 0.f } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -929,7 +929,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShort2(const XMUSHORT2
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByteN2(const XMBYTEN2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { (pSource->x == -128) ? -1.f : (static_cast<float>(pSource->x) * (1.0f / 127.0f)),
         (pSource->y == -128) ? -1.f : (static_cast<float>(pSource->y) * (1.0f / 127.0f)),
         0.0f,
@@ -968,7 +968,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByteN2(const XMBYTEN2* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByte2(const XMBYTE2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x), static_cast<float>(pSource->y), 0.0f, 0.0f } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -1000,7 +1000,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByte2(const XMBYTE2* pS
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByteN2(const XMUBYTEN2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult
         = { { { static_cast<float>(pSource->x) * (1.0f / 255.0f), static_cast<float>(pSource->y) * (1.0f / 255.0f), 0.0f, 0.0f } } };
     return vResult.v;
@@ -1034,7 +1034,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByteN2(const XMUBYTEN2
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByte2(const XMUBYTE2* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x), static_cast<float>(pSource->y), 0.0f, 0.0f } } };
     return vResult.v;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
@@ -1066,7 +1066,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByte2(const XMUBYTE2* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadU565(const XMU565* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { {
         float(pSource->v & 0x1F),
         float((pSource->v >> 5) & 0x3F),
@@ -1217,7 +1217,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadFloat3SE(const XMFLOAT3
 {
     assert(pSource);
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     union
     {
@@ -1290,7 +1290,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadHalf4(const XMHALF4* pS
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShortN4(const XMSHORTN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { (pSource->x == -32768) ? -1.f : (static_cast<float>(pSource->x) * (1.0f / 32767.0f)),
         (pSource->y == -32768) ? -1.f : (static_cast<float>(pSource->y) * (1.0f / 32767.0f)),
         (pSource->z == -32768) ? -1.f : (static_cast<float>(pSource->z) * (1.0f / 32767.0f)),
@@ -1326,7 +1326,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShortN4(const XMSHORTN4
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShort4(const XMSHORT4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x),
         static_cast<float>(pSource->y),
         static_cast<float>(pSource->z),
@@ -1358,7 +1358,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadShort4(const XMSHORT4* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShortN4(const XMUSHORTN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x) / 65535.0f,
         static_cast<float>(pSource->y) / 65535.0f,
         static_cast<float>(pSource->z) / 65535.0f,
@@ -1394,7 +1394,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShortN4(const XMUSHORT
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShort4(const XMUSHORT4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x),
         static_cast<float>(pSource->y),
         static_cast<float>(pSource->z),
@@ -1427,7 +1427,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUShort4(const XMUSHORT4
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadXDecN4(const XMXDECN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     static const uint32_t SignExtend[] = { 0x00000000, 0xFFFFFC00 };
 
     uint32_t ElementX = pSource->v & 0x3FF;
@@ -1486,7 +1486,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadXDecN4(const XMXDECN4* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadXDec4(const XMXDEC4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     static const uint32_t SignExtend[] = { 0x00000000, 0xFFFFFC00 };
 
     uint32_t ElementX = pSource->v & 0x3FF;
@@ -1540,7 +1540,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadXDec4(const XMXDEC4* pS
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUDecN4(const XMUDECN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     uint32_t ElementX = pSource->v & 0x3FF;
     uint32_t ElementY = (pSource->v >> 10) & 0x3FF;
@@ -1586,7 +1586,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUDecN4(const XMUDECN4* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUDecN4_XR(const XMUDECN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     int32_t ElementX = pSource->v & 0x3FF;
     int32_t ElementY = (pSource->v >> 10) & 0x3FF;
@@ -1637,7 +1637,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUDecN4_XR(const XMUDECN
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUDec4(const XMUDEC4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     uint32_t ElementX = pSource->v & 0x3FF;
     uint32_t ElementY = (pSource->v >> 10) & 0x3FF;
     uint32_t ElementZ = (pSource->v >> 20) & 0x3FF;
@@ -1689,7 +1689,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUDec4(const XMUDEC4* pS
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadDecN4(const XMDECN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     static const uint32_t SignExtend[]  = { 0x00000000, 0xFFFFFC00 };
     static const uint32_t SignExtendW[] = { 0x00000000, 0xFFFFFFFC };
 
@@ -1738,7 +1738,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadDecN4(const XMDECN4* pS
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadDec4(const XMDEC4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     static const uint32_t SignExtend[]  = { 0x00000000, 0xFFFFFC00 };
     static const uint32_t SignExtendW[] = { 0x00000000, 0xFFFFFFFC };
 
@@ -1790,7 +1790,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadDec4(const XMDEC4* pSou
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByteN4(const XMUBYTEN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x) / 255.0f,
         static_cast<float>(pSource->y) / 255.0f,
         static_cast<float>(pSource->z) / 255.0f,
@@ -1825,7 +1825,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByteN4(const XMUBYTEN4
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByte4(const XMUBYTE4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x),
         static_cast<float>(pSource->y),
         static_cast<float>(pSource->z),
@@ -1858,7 +1858,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUByte4(const XMUBYTE4* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByteN4(const XMBYTEN4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { (pSource->x == -128) ? -1.f : (static_cast<float>(pSource->x) / 127.0f),
         (pSource->y == -128) ? -1.f : (static_cast<float>(pSource->y) / 127.0f),
         (pSource->z == -128) ? -1.f : (static_cast<float>(pSource->z) / 127.0f),
@@ -1895,7 +1895,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByteN4(const XMBYTEN4* 
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByte4(const XMBYTE4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = { { { static_cast<float>(pSource->x),
         static_cast<float>(pSource->y),
         static_cast<float>(pSource->z),
@@ -1928,7 +1928,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadByte4(const XMBYTE4* pS
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUNibble4(const XMUNIBBLE4* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = {
         { { float(pSource->v & 0xF), float((pSource->v >> 4) & 0xF), float((pSource->v >> 8) & 0xF), float((pSource->v >> 12) & 0xF) } }
     };
@@ -1961,7 +1961,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadUNibble4(const XMUNIBBL
 _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadU555(const XMU555* pSource) noexcept
 {
     assert(pSource);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTORF32 vResult = {
         { { float(pSource->v & 0x1F), float((pSource->v >> 5) & 0x1F), float((pSource->v >> 10) & 0x1F), float((pSource->v >> 15) & 0x1) } }
     };
@@ -2002,7 +2002,7 @@ _Use_decl_annotations_ inline XMVECTOR XM_CALLCONV XMLoadU555(const XMU555* pSou
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreColor(XMCOLOR* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorSaturate(V);
     N          = XMVectorMultiply(N, g_UByteMax);
@@ -2069,7 +2069,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreHalf2(XMHALF2* pDestinatio
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShortN2(XMSHORTN2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_XMNegativeOne.v, g_XMOne.v);
     N          = XMVectorMultiply(N, g_ShortMax);
@@ -2107,7 +2107,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShortN2(XMSHORTN2* pDestin
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShort2(XMSHORT2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_ShortMin, g_ShortMax);
     N          = XMVectorRound(N);
@@ -2145,7 +2145,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShort2(XMSHORT2* pDestinat
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUShortN2(XMUSHORTN2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorSaturate(V);
     N          = XMVectorMultiplyAdd(N, g_UShortMax, g_XMOneHalf.v);
@@ -2184,7 +2184,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUShortN2(XMUSHORTN2* pDest
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUShort2(XMUSHORT2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), g_UShortMax);
     N          = XMVectorRound(N);
@@ -2219,7 +2219,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUShort2(XMUSHORT2* pDestin
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreByteN2(XMBYTEN2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_XMNegativeOne.v, g_XMOne.v);
     N          = XMVectorMultiply(N, g_ByteMax);
@@ -2259,7 +2259,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreByteN2(XMBYTEN2* pDestinat
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreByte2(XMBYTE2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_ByteMin, g_ByteMax);
     N          = XMVectorRound(N);
@@ -2295,7 +2295,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreByte2(XMBYTE2* pDestinatio
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUByteN2(XMUBYTEN2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorSaturate(V);
     N          = XMVectorMultiplyAdd(N, g_UByteMax, g_XMOneHalf.v);
@@ -2336,7 +2336,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUByteN2(XMUBYTEN2* pDestin
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUByte2(XMUBYTE2* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), g_UByteMax);
     N          = XMVectorRound(N);
@@ -2374,7 +2374,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreU565(XMU565* pDestination,
     assert(pDestination);
     static const XMVECTORF32 Max = { { { 31.0f, 63.0f, 31.0f, 0.0f } } };
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), Max.v);
     N          = XMVectorRound(N);
 
@@ -2527,7 +2527,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreFloat3SE(XMFLOAT3SE* pDest
 {
     assert(pDestination);
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMFLOAT3A tmp;
     XMStoreFloat3A(&tmp, V);
@@ -2682,7 +2682,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreHalf4(XMHALF4* pDestinatio
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShortN4(XMSHORTN4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_XMNegativeOne.v, g_XMOne.v);
     N          = XMVectorMultiply(N, g_ShortMax);
@@ -2717,7 +2717,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShortN4(XMSHORTN4* pDestin
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShort4(XMSHORT4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_ShortMin, g_ShortMax);
     N          = XMVectorRound(N);
@@ -2752,7 +2752,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreShort4(XMSHORT4* pDestinat
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUShortN4(XMUSHORTN4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorSaturate(V);
     N          = XMVectorMultiplyAdd(N, g_UShortMax, g_XMOneHalf.v);
@@ -2794,7 +2794,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUShortN4(XMUSHORTN4* pDest
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUShort4(XMUSHORT4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), g_UShortMax);
     N          = XMVectorRound(N);
@@ -2834,7 +2834,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreXDecN4(XMXDECN4* pDestinat
     assert(pDestination);
     static const XMVECTORF32 Min = { { { -1.0f, -1.0f, -1.0f, 0.0f } } };
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     static const XMVECTORF32 Scale = { { { 511.0f, 511.0f, 511.0f, 3.0f } } };
 
@@ -2923,7 +2923,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreXDec4(XMXDEC4* pDestinatio
     static const XMVECTORF32 MinXDec4 = { { { -511.0f, -511.0f, -511.0f, 0.0f } } };
     static const XMVECTORF32 MaxXDec4 = { { { 511.0f, 511.0f, 511.0f, 3.0f } } };
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, MinXDec4, MaxXDec4);
 
@@ -2994,7 +2994,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreXDec4(XMXDEC4* pDestinatio
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUDecN4(XMUDECN4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     static const XMVECTORF32 Scale = { { { 1023.0f, 1023.0f, 1023.0f, 3.0f } } };
 
@@ -3064,7 +3064,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUDecN4_XR(XMUDECN4* pDesti
     static const XMVECTORF32 Bias  = { { { 384.0f, 384.0f, 384.0f, 0.0f } } };
     static const XMVECTORF32 C     = { { { 1023.f, 1023.f, 1023.f, 3.f } } };
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorMultiplyAdd(V, Scale, Bias);
     N          = XMVectorClamp(N, g_XMZero, C);
@@ -3131,7 +3131,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUDec4(XMUDEC4* pDestinatio
     assert(pDestination);
     static const XMVECTORF32 MaxUDec4 = { { { 1023.0f, 1023.0f, 1023.0f, 3.0f } } };
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), MaxUDec4);
 
@@ -3208,7 +3208,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUDec4(XMUDEC4* pDestinatio
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreDecN4(XMDECN4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     static const XMVECTORF32 Scale = { { { 511.0f, 511.0f, 511.0f, 1.0f } } };
 
@@ -3270,7 +3270,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreDec4(XMDEC4* pDestination,
     static const XMVECTORF32 MinDec4 = { { { -511.0f, -511.0f, -511.0f, -1.0f } } };
     static const XMVECTORF32 MaxDec4 = { { { 511.0f, 511.0f, 511.0f, 1.0f } } };
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, MinDec4, MaxDec4);
 
@@ -3334,7 +3334,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreDec4(XMDEC4* pDestination,
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUByteN4(XMUBYTEN4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorSaturate(V);
     N          = XMVectorMultiply(N, g_UByteMax);
@@ -3380,7 +3380,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUByteN4(XMUBYTEN4* pDestin
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUByte4(XMUBYTE4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), g_UByteMax);
     N          = XMVectorRound(N);
@@ -3423,7 +3423,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUByte4(XMUBYTE4* pDestinat
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreByteN4(XMBYTEN4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_XMNegativeOne.v, g_XMOne.v);
     N          = XMVectorMultiply(N, g_ByteMax);
@@ -3469,7 +3469,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreByteN4(XMBYTEN4* pDestinat
 _Use_decl_annotations_ inline void XM_CALLCONV XMStoreByte4(XMBYTE4* pDestination, FXMVECTOR V) noexcept
 {
     assert(pDestination);
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, g_ByteMin, g_ByteMax);
     N          = XMVectorRound(N);
@@ -3513,7 +3513,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreUNibble4(XMUNIBBLE4* pDest
 {
     assert(pDestination);
     static const XMVECTORF32 Max = { { { 15.0f, 15.0f, 15.0f, 15.0f } } };
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
 
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), Max.v);
     N          = XMVectorRound(N);
@@ -3560,7 +3560,7 @@ _Use_decl_annotations_ inline void XM_CALLCONV XMStoreU555(XMU555* pDestination,
     assert(pDestination);
     static const XMVECTORF32 Max = { { { 31.0f, 31.0f, 31.0f, 1.0f } } };
 
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTOR N = XMVectorClamp(V, XMVectorZero(), Max.v);
     N          = XMVectorRound(N);
 

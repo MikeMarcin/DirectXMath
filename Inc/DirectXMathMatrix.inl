@@ -47,6 +47,8 @@ inline bool XM_CALLCONV XMMatrixIsNaN(FXMMATRIX M) noexcept
         ++pWork;     // Next entry
     } while (--i);
     return (i != 0); // i == 0 if nothing matched
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVector4IsNaN(M.r[0]) || XMVector4IsNaN(M.r[1]) || XMVector4IsNaN(M.r[2]) || XMVector4IsNaN(M.r[3]);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Load in registers
     float32x4_t vX = M.r[0];
@@ -114,6 +116,8 @@ inline bool XM_CALLCONV XMMatrixIsInfinite(FXMMATRIX M) noexcept
         ++pWork;     // Next entry
     } while (--i);
     return (i != 0); // i == 0 if nothing matched
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVector4IsInfinite(M.r[0]) || XMVector4IsInfinite(M.r[1]) || XMVector4IsInfinite(M.r[2]) || XMVector4IsInfinite(M.r[3]);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     // Load in registers
     float32x4_t vX = M.r[0];
@@ -193,6 +197,9 @@ inline bool XM_CALLCONV XMMatrixIsIdentity(FXMMATRIX M) noexcept
     // If all 1.0f entries are 1.0f, then uOne==0
     uOne |= uZero;
     return (uOne == 0);
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMVector4Equal(M.r[0], g_XMIdentityR0) && XMVector4Equal(M.r[1], g_XMIdentityR1) && XMVector4Equal(M.r[2], g_XMIdentityR2)
+           && XMVector4Equal(M.r[3], g_XMIdentityR3);
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     uint32x4_t xmask    = vceqq_f32(M.r[0], g_XMIdentityR0);
     uint32x4_t ymask    = vceqq_f32(M.r[1], g_XMIdentityR1);
@@ -263,6 +270,11 @@ inline XMMATRIX XM_CALLCONV XMMatrixMultiply(FXMMATRIX M1, CXMMATRIX M2) noexcep
     mResult.m[3][2] = (M2.m[0][2] * x) + (M2.m[1][2] * y) + (M2.m[2][2] * z) + (M2.m[3][2] * w);
     mResult.m[3][3] = (M2.m[0][3] * x) + (M2.m[1][3] * y) + (M2.m[2][3] * z) + (M2.m[3][3] * w);
     return mResult;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMMATRIX{ XMVector4Transform(M1.r[0], M2),
+        XMVector4Transform(M1.r[1], M2),
+        XMVector4Transform(M1.r[2], M2),
+        XMVector4Transform(M1.r[3], M2) };
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     XMMATRIX    mResult;
     float32x2_t VL = vget_low_f32(M1.r[0]);
@@ -473,6 +485,8 @@ inline XMMATRIX XM_CALLCONV XMMatrixMultiplyTranspose(FXMMATRIX M1, CXMMATRIX M2
     mResult.m[3][2] = (M1.m[2][0] * x) + (M1.m[2][1] * y) + (M1.m[2][2] * z) + (M1.m[2][3] * w);
     mResult.m[3][3] = (M1.m[3][0] * x) + (M1.m[3][1] * y) + (M1.m[3][2] * z) + (M1.m[3][3] * w);
     return mResult;
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMMatrixTranspose(XMMatrixMultiply(M1, M2));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x2_t VL = vget_low_f32(M1.r[0]);
     float32x2_t VH = vget_high_f32(M1.r[0]);
@@ -708,6 +722,12 @@ inline XMMATRIX XM_CALLCONV XMMatrixTranspose(FXMMATRIX M) noexcept
     MT.r[3] = XMVectorMergeZW(P.r[2], P.r[3]); // m03m13m23m33
     return MT;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    const XMVECTOR a = XMVectorMergeXY(M.r[0], M.r[2]);
+    const XMVECTOR b = XMVectorMergeXY(M.r[1], M.r[3]);
+    const XMVECTOR c = XMVectorMergeZW(M.r[0], M.r[2]);
+    const XMVECTOR d = XMVectorMergeZW(M.r[1], M.r[3]);
+    return XMMATRIX{ XMVectorMergeXY(a, b), XMVectorMergeZW(a, b), XMVectorMergeXY(c, d), XMVectorMergeZW(c, d) };
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float32x4x2_t P0 = vzipq_f32(M.r[0], M.r[2]);
     float32x4x2_t P1 = vzipq_f32(M.r[1], M.r[3]);
@@ -769,7 +789,7 @@ inline XMMATRIX XM_CALLCONV XMMatrixTranspose(FXMMATRIX M) noexcept
 // Return the inverse and the determinant of a 4x4 matrix
 _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMMatrixInverse(XMVECTOR* pDeterminant, FXMMATRIX M) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     XMMATRIX MT = XMMatrixTranspose(M);
 
@@ -995,7 +1015,7 @@ _Use_decl_annotations_ inline XMMATRIX XM_CALLCONV XMMatrixInverseTranspose(XMVE
     // by the caller cancels that internal one, so InverseTranspose simply runs the
     // same cofactor algorithm directly on M — skipping the initial transpose entirely.
 
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     // No initial transpose — use M directly (was MT in XMMatrixInverse)
     XMVECTOR V0[4], V1[4];
@@ -1487,6 +1507,13 @@ inline XMMATRIX XM_CALLCONV XMMatrixTranslation(float OffsetX, float OffsetY, fl
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(1.0f, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
+    M.r[3] = XMVectorSet(OffsetX, OffsetY, OffsetZ, 1.0f);
+    return M;
 #elif defined(_XM_SSE_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
     XMMATRIX M;
     M.r[0] = g_XMIdentityR0.v;
@@ -1525,6 +1552,8 @@ inline XMMATRIX XM_CALLCONV XMMatrixTranslationFromVector(FXMVECTOR Offset) noex
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMMatrixTranslation(XMVectorGetX(Offset), XMVectorGetY(Offset), XMVectorGetZ(Offset));
 #elif defined(_XM_SSE_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
     XMMATRIX M;
     M.r[0] = g_XMIdentityR0.v;
@@ -1563,6 +1592,13 @@ inline XMMATRIX XM_CALLCONV XMMatrixScaling(float ScaleX, float ScaleY, float Sc
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(ScaleX, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, ScaleY, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, ScaleZ, 0.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     const XMVECTOR Zero = vdupq_n_f32(0);
     XMMATRIX       M;
@@ -1609,6 +1645,8 @@ inline XMMATRIX XM_CALLCONV XMMatrixScalingFromVector(FXMVECTOR Scale) noexcept
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    return XMMatrixScaling(XMVectorGetX(Scale), XMVectorGetY(Scale), XMVectorGetZ(Scale));
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     XMMATRIX M;
     M.r[0] = vreinterpretq_f32_u32(vandq_u32(vreinterpretq_u32_f32(Scale), g_XMMaskX));
@@ -1658,6 +1696,17 @@ inline XMMATRIX XM_CALLCONV XMMatrixRotationX(float Angle) noexcept
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float fSinAngle;
+    float fCosAngle;
+    XMScalarSinCos(&fSinAngle, &fCosAngle, Angle);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(1.0f, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, fCosAngle, fSinAngle, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, -fSinAngle, fCosAngle, 0.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float fSinAngle;
     float fCosAngle;
@@ -1731,6 +1780,17 @@ inline XMMATRIX XM_CALLCONV XMMatrixRotationY(float Angle) noexcept
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float fSinAngle;
+    float fCosAngle;
+    XMScalarSinCos(&fSinAngle, &fCosAngle, Angle);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(fCosAngle, 0.0f, -fSinAngle, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(fSinAngle, 0.0f, fCosAngle, 0.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float fSinAngle;
     float fCosAngle;
@@ -1804,6 +1864,17 @@ inline XMMATRIX XM_CALLCONV XMMatrixRotationZ(float Angle) noexcept
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float fSinAngle;
+    float fCosAngle;
+    XMScalarSinCos(&fSinAngle, &fCosAngle, Angle);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(fCosAngle, fSinAngle, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(-fSinAngle, fCosAngle, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float fSinAngle;
     float fCosAngle;
@@ -1960,7 +2031,7 @@ inline XMMATRIX XM_CALLCONV XMMatrixRotationRollPitchYawFromVector(FXMVECTOR Ang
 
 inline XMMATRIX XM_CALLCONV XMMatrixRotationNormal(FXMVECTOR NormalAxis, float Angle) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_) || defined(_XM_ARM_NEON_INTRINSICS_)
 
     float fSinAngle;
     float fCosAngle;
@@ -2092,6 +2163,24 @@ inline XMMATRIX XM_CALLCONV XMMatrixRotationQuaternion(FXMVECTOR Quaternion) noe
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float qx  = XMVectorGetX(Quaternion);
+    float qxx = qx * qx;
+
+    float qy  = XMVectorGetY(Quaternion);
+    float qyy = qy * qy;
+
+    float qz  = XMVectorGetZ(Quaternion);
+    float qzz = qz * qz;
+
+    float qw = XMVectorGetW(Quaternion);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(1.f - 2.f * qyy - 2.f * qzz, 2.f * qx * qy + 2.f * qz * qw, 2.f * qx * qz - 2.f * qy * qw, 0.f);
+    M.r[1] = XMVectorSet(2.f * qx * qy - 2.f * qz * qw, 1.f - 2.f * qxx - 2.f * qzz, 2.f * qy * qz + 2.f * qx * qw, 0.f);
+    M.r[2] = XMVectorSet(2.f * qx * qz + 2.f * qy * qw, 2.f * qy * qz - 2.f * qx * qw, 1.f - 2.f * qxx - 2.f * qyy, 0.f);
+    M.r[3] = XMVectorSet(0.f, 0.f, 0.f, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     static const XMVECTORF32 Constant1110 = { { { 1.0f, 1.0f, 1.0f, 0.0f } } };
 
@@ -2442,6 +2531,16 @@ inline XMMATRIX XM_CALLCONV XMMatrixPerspectiveLH(float ViewWidth, float ViewHei
     M.m[3][3] = 0.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float TwoNearZ = NearZ + NearZ;
+    float fRange   = FarZ / (FarZ - NearZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(TwoNearZ / ViewWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, TwoNearZ / ViewHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, 1.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, -fRange * NearZ, 0.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float             TwoNearZ = NearZ + NearZ;
     float             fRange   = FarZ / (FarZ - NearZ);
@@ -2518,6 +2617,16 @@ inline XMMATRIX XM_CALLCONV XMMatrixPerspectiveRH(float ViewWidth, float ViewHei
     M.m[3][3] = 0.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float TwoNearZ = NearZ + NearZ;
+    float fRange   = FarZ / (NearZ - FarZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(TwoNearZ / ViewWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, TwoNearZ / ViewHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, -1.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, fRange * NearZ, 0.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float             TwoNearZ = NearZ + NearZ;
     float             fRange   = FarZ / (NearZ - FarZ);
@@ -2600,6 +2709,21 @@ inline XMMATRIX XM_CALLCONV XMMatrixPerspectiveFovLH(float FovAngleY, float Aspe
     M.m[3][3] = 0.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float SinFov;
+    float CosFov;
+    XMScalarSinCos(&SinFov, &CosFov, 0.5f * FovAngleY);
+
+    float Height = CosFov / SinFov;
+    float Width  = Height / AspectRatio;
+    float fRange = FarZ / (FarZ - NearZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(Width, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, Height, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, 1.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, -fRange * NearZ, 0.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float SinFov;
     float CosFov;
@@ -2691,6 +2815,21 @@ inline XMMATRIX XM_CALLCONV XMMatrixPerspectiveFovRH(float FovAngleY, float Aspe
     M.m[3][3] = 0.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float SinFov;
+    float CosFov;
+    XMScalarSinCos(&SinFov, &CosFov, 0.5f * FovAngleY);
+
+    float Height = CosFov / SinFov;
+    float Width  = Height / AspectRatio;
+    float fRange = FarZ / (NearZ - FarZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(Width, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, Height, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, -1.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, fRange * NearZ, 0.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float SinFov;
     float CosFov;
@@ -2778,6 +2917,18 @@ XMMatrixPerspectiveOffCenterLH(float ViewLeft, float ViewRight, float ViewBottom
     M.m[3][3] = 0.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float TwoNearZ         = NearZ + NearZ;
+    float ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
+    float ReciprocalHeight = 1.0f / (ViewTop - ViewBottom);
+    float fRange           = FarZ / (FarZ - NearZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(TwoNearZ * ReciprocalWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, TwoNearZ * ReciprocalHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(-(ViewLeft + ViewRight) * ReciprocalWidth, -(ViewTop + ViewBottom) * ReciprocalHeight, fRange, 1.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, -fRange * NearZ, 0.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float             TwoNearZ         = NearZ + NearZ;
     float             ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
@@ -2858,6 +3009,18 @@ XMMatrixPerspectiveOffCenterRH(float ViewLeft, float ViewRight, float ViewBottom
     M.m[3][3] = 0.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float TwoNearZ         = NearZ + NearZ;
+    float ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
+    float ReciprocalHeight = 1.0f / (ViewTop - ViewBottom);
+    float fRange           = FarZ / (NearZ - FarZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(TwoNearZ * ReciprocalWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, TwoNearZ * ReciprocalHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet((ViewLeft + ViewRight) * ReciprocalWidth, (ViewTop + ViewBottom) * ReciprocalHeight, fRange, -1.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, fRange * NearZ, 0.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float             TwoNearZ         = NearZ + NearZ;
     float             ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
@@ -2933,6 +3096,15 @@ inline XMMATRIX XM_CALLCONV XMMatrixOrthographicLH(float ViewWidth, float ViewHe
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float fRange = 1.0f / (FarZ - NearZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(2.0f / ViewWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, 2.0f / ViewHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, 0.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, -fRange * NearZ, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float fRange = 1.0f / (FarZ - NearZ);
 
@@ -3006,6 +3178,15 @@ inline XMMATRIX XM_CALLCONV XMMatrixOrthographicRH(float ViewWidth, float ViewHe
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float fRange = 1.0f / (NearZ - FarZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(2.0f / ViewWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, 2.0f / ViewHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, 0.0f);
+    M.r[3] = XMVectorSet(0.0f, 0.0f, fRange * NearZ, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float fRange = 1.0f / (NearZ - FarZ);
 
@@ -3082,6 +3263,17 @@ XMMatrixOrthographicOffCenterLH(float ViewLeft, float ViewRight, float ViewBotto
     M.m[3][3] = 1.0f;
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
+    float ReciprocalHeight = 1.0f / (ViewTop - ViewBottom);
+    float fRange           = 1.0f / (FarZ - NearZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(ReciprocalWidth + ReciprocalWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, ReciprocalHeight + ReciprocalHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, 0.0f);
+    M.r[3] = XMVectorSet(-(ViewLeft + ViewRight) * ReciprocalWidth, -(ViewTop + ViewBottom) * ReciprocalHeight, -fRange * NearZ, 1.0f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float             ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
     float             ReciprocalHeight = 1.0f / (ViewTop - ViewBottom);
@@ -3159,6 +3351,17 @@ XMMatrixOrthographicOffCenterRH(float ViewLeft, float ViewRight, float ViewBotto
     M.r[3] = XMVectorSet(-(ViewLeft + ViewRight) * ReciprocalWidth, -(ViewTop + ViewBottom) * ReciprocalHeight, fRange * NearZ, 1.0f);
     return M;
 
+#elif defined(_XM_WASM_SIMD_INTRINSICS_)
+    float ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
+    float ReciprocalHeight = 1.0f / (ViewTop - ViewBottom);
+    float fRange           = 1.0f / (NearZ - FarZ);
+
+    XMMATRIX M;
+    M.r[0] = XMVectorSet(ReciprocalWidth + ReciprocalWidth, 0.0f, 0.0f, 0.0f);
+    M.r[1] = XMVectorSet(0.0f, ReciprocalHeight + ReciprocalHeight, 0.0f, 0.0f);
+    M.r[2] = XMVectorSet(0.0f, 0.0f, fRange, 0.0f);
+    M.r[3] = XMVectorSet(-(ViewLeft + ViewRight) * ReciprocalWidth, -(ViewTop + ViewBottom) * ReciprocalHeight, fRange * NearZ, 1.f);
+    return M;
 #elif defined(_XM_ARM_NEON_INTRINSICS_)
     float             ReciprocalWidth  = 1.0f / (ViewRight - ViewLeft);
     float             ReciprocalHeight = 1.0f / (ViewTop - ViewBottom);
@@ -3304,7 +3507,7 @@ inline XMMATRIX& XMMATRIX::operator*=(float S) noexcept
 
 inline XMMATRIX& XMMATRIX::operator/=(float S) noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTOR vS = XMVectorReplicate(S);
     r[0]        = XMVectorDivide(r[0], vS);
     r[1]        = XMVectorDivide(r[1], vS);
@@ -3390,7 +3593,7 @@ inline XMMATRIX XMMATRIX::operator*(float S) const noexcept
 
 inline XMMATRIX XMMATRIX::operator/(float S) const noexcept
 {
-#if defined(_XM_NO_INTRINSICS_)
+#if defined(_XM_NO_INTRINSICS_) || defined(_XM_WASM_SIMD_INTRINSICS_)
     XMVECTOR vS = XMVectorReplicate(S);
     XMMATRIX R;
     R.r[0] = XMVectorDivide(r[0], vS);
