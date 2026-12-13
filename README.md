@@ -25,10 +25,11 @@ These components are designed to work without requiring any content from the leg
     * DirectXColors.h - .NET-style Color defines in sRGB and linear color space
     * DirectXCollision.h - Bounding volume collision library
 
-* ``Extentions\``
+* ``Extensions\``
 
-  * Advanced instruction set variants for guarded codepaths
+  * Optional additions and advanced instruction set variants for guarded codepaths
 
+    * DirectXMathDouble.h - Opt-in double-precision vector and matrix support
     * DirectXMathSSE3.h - SSE3
     * DirectXMathBE.h - Supplemental SSE3 (SSSE3)
     * DirectXMathSSE4.h - SSE4.1
@@ -76,6 +77,14 @@ copilot
 ## Compiler support
 
 Officially the library is supported with Microsoft Visual C++ 2019 (16.11) or later, clang/LLVM v12 or later, and GCC 10 or later. It should also compile with the Intel C++, MinGW, and Apple Clang compilers.
+
+### Double-precision extension
+
+``DirectXMathDouble.h`` is an opt-in, header-only extension in the ``Extensions`` directory that provides double-precision counterparts of the DirectXMath types and functions in the ``DirectX`` namespace. Include it after ``DirectXMath.h``. The header selects a scalar, AArch64 NEON, or AVX backend from the DirectXMath configuration; use the ``XMDOUBLE*`` storage types rather than ``XMDVECTOR`` for stored or exchanged data.
+
+Vector transcendental operations use SVML when DirectXMath enables ``_XM_SVML_INTRINSICS_`` and AVX is selected. Define ``_XM_DISABLE_INTEL_SVML_`` to use the built-in implementation. Built-in SIMD sine/cosine kernels use bounded range reduction, with C math library fallbacks for large or non-finite arguments. Other transcendental operations call the C math library per lane. No third-party math headers are included.
+
+``XMDVECTOR`` and ``XMDMATRIX`` have backend-dependent alignment: 8 bytes for scalar, 16 for NEON, and 32 for AVX. Translation units exchanging these types must use the same architecture flags and configuration. The explicitly aligned ``XMDOUBLE*A`` storage types require 32-byte alignment on every backend; before C++17, use an aligned allocator when allocating them dynamically. See [double-precision implementation notes](Extensions/DirectXMathDouble.md) for configuration, numerical behavior, and differences from the float implementation.
 
 When building with clang/LLVM or other GNU C compilers, the ``_XM_NO_XMVECTOR_OVERLOADS_`` control define is set because these compilers do not support creating operator overloads for the ``XMVECTOR`` type. You can choose to enable this preprocessor define explicitly to do the same thing with Visual C++ for improved portability.
 
